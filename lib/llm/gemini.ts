@@ -1,7 +1,7 @@
 import { ApiError, GoogleGenAI } from "@google/genai";
-import { settingsFor, type LlmConfig } from "./config";
+import { settingsFor, type LlmConfig, type ModelSettings } from "./config";
 import { ProviderError, parseRetryDelayMs, type ProviderErrorKind } from "./errors";
-import { translateSystemPrompt, translateUserPrompt } from "./prompts";
+import { glossarySystemPrompt, glossaryUserPrompt, translateSystemPrompt, translateUserPrompt } from "./prompts";
 import type {
   ExtractGlossaryInput,
   ExtractGlossaryResult,
@@ -10,6 +10,7 @@ import type {
   Usage,
 } from "./provider";
 import {
+  GlossarySchema,
   TranslateResponseSchema,
   toResponseJsonSchema,
   type TranslateRequest,
@@ -17,6 +18,8 @@ import {
 
 /** Przy tych błędach próbujemy modelu zapasowego. 429 nie: limit jest per projekt, pomaga backoff. */
 const FALLBACK_KINDS = new Set<ProviderErrorKind>(["model-not-found", "overloaded", "timeout"]);
+
+const GLOSSARY_OVERRIDES: Partial<ModelSettings> = { maxOutputTokens: 32768, requestTimeoutMs: 180_000 };
 
 /** Jedyny plik, który zna SDK Gemini. */
 export class GeminiProvider implements TranslateProvider {
@@ -41,19 +44,30 @@ export class GeminiProvider implements TranslateProvider {
     return { entries: parsed.entries, usage, model, notice };
   }
 
-  async extractGlossary(_input: ExtractGlossaryInput): Promise<ExtractGlossaryResult> {
-    throw new Error("extractGlossary: kamień milowy 4.");
+  async extractGlossary(input: ExtractGlossaryInput): Promise<ExtractGlossaryResult> {
+    const system = glossarySystemPrompt(input.targetLanguage);
+    const user = glossaryUserPrompt({ context: input.context, episodes: input.episodes });
+    const schema = toResponseJsonSchema(GlossarySchema);
+    // Glosariusz ma dłuższe wejście i wyjście niż paczka tłumaczeń.
+    const { text, usage, model, notice } = await this.generate(system, user, schema, GLOSSARY_OVERRIDES);
+    let glossary;
+    try {
+      glossary = GlossarySchema.parse(JSON.parse(text));
+    } catch {
+      throw new ProviderError("bad-response", "Model zwrócił glosariusz niezgodny ze schematem.");
+    }
+    return { glossary, usage, model, notice };
   }
 
   /** Wywołanie z automatycznym przejściem na model zapasowy przy "model not found". */
-  private async generate(system: string, user: string, schema: Record<string, unknown>) {
+  private async generate(system: string, user: string, schema: Record<string, unknown>, overrides?: Partial<ModelSettings>) {
     try {
-      return { ...(await this.call(this.config.model, system, user, schema)), notice: undefined as string | undefined };
+      return { ...(await this.call(this.config.model, system, user, schema, overrides)), notice: undefined as string | undefined };
     } catch (e) {
       const err = toProviderError(e);
       if (FALLBACK_KINDS.has(err.kind) && this.config.fallbackModel) {
         console.warn(`[llm] Model ${this.config.model} niedostępny (${err.kind}), używam ${this.config.fallbackModel}.`);
-        const r = await this.call(this.config.fallbackModel, system, user, schema).catch((e2) => {
+        const r = await this.call(this.config.fallbackModel, system, user, schema, overrides).catch((e2) => {
           throw toProviderError(e2);
         });
         return {
@@ -65,8 +79,8 @@ export class GeminiProvider implements TranslateProvider {
     }
   }
 
-  private async call(model: string, system: string, user: string, schema: Record<string, unknown>) {
-    const s = settingsFor(model);
+  private async call(model: string, system: string, user: string, schema: Record<string, unknown>, overrides?: Partial<ModelSettings>) {
+    const s = { ...settingsFor(model), ...overrides };
     let res;
     try {
       res = await this.ai.models.generateContent({
