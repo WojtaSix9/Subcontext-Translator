@@ -1,0 +1,461 @@
+1
+00:00:01,500 --> 00:00:03,040
+Mara, the Lamp is out again.
+
+2
+00:00:03,440 --> 00:00:05,585
+<i>It's been flickering since dawn.</i>
+
+3
+00:00:05,985 --> 00:00:07,360
+Then climb up and fix it.
+
+4
+00:00:07,760 --> 00:00:09,410
+I'm not climbing in this wind.
+
+5
+00:00:09,810 --> 00:00:11,570
+Captain Odell will have my head.
+
+6
+00:00:11,970 --> 00:00:13,840
+Captain Odell has bigger problems.
+
+7
+00:00:14,240 --> 00:00:15,440
+- Where is Pip?
+
+8
+00:00:15,840 --> 00:00:17,435
+- Down at the quay, as usual.
+
+9
+00:00:17,835 --> 00:00:19,705
+The Harbour Council meets at noon.
+
+10
+00:00:20,105 --> 00:00:22,030
+They'll want a
+report on the wreck.
+
+11
+00:00:22,430 --> 00:00:24,685
+What wreck? Nobody told
+me about a wreck.
+
+12
+00:00:25,085 --> 00:00:27,065
+The *Marigold* went
+down last night.
+
+13
+00:00:27,465 --> 00:00:29,170
+All hands lost, or so they say.
+
+14
+00:00:29,570 --> 00:00:31,330
+So they say. I don't believe it.
+
+15
+00:00:31,730 --> 00:00:33,215
+You never believe anything.
+
+16
+00:00:33,615 --> 00:00:35,100
+That's why I'm still alive.
+
+17
+00:00:35,500 --> 00:00:36,700
+Hand me that lantern.
+
+18
+00:00:37,100 --> 00:00:38,695
+It's empty. We're out of oil.
+
+19
+00:00:39,095 --> 00:00:40,415
+Out of oil, out of luck.
+
+20
+00:00:40,815 --> 00:00:42,080
+Stop being so dramatic.
+
+21
+00:00:42,480 --> 00:00:45,065
+<i>Somewhere out there, a bell was ringing.</i>
+
+22
+00:00:45,465 --> 00:00:46,665
+Did you hear that?
+
+23
+00:00:47,065 --> 00:00:48,265
+Hear what?
+
+24
+00:00:48,665 --> 00:00:50,755
+The bell. Someone is
+out on the rocks.
+
+25
+00:00:51,155 --> 00:00:52,750
+Nobody goes out on the rocks.
+
+26
+00:00:53,150 --> 00:00:54,350
+Somebody just did.
+
+27
+00:00:54,750 --> 00:00:56,015
+Get your coat. Quickly.
+
+28
+00:00:56,415 --> 00:00:57,615
+I'll wake Pip.
+
+29
+00:00:58,015 --> 00:00:59,720
+Don't. He'll only slow us down.
+
+30
+00:01:00,120 --> 00:01:01,770
+Fine. But if he asks, I tried.
+
+31
+00:01:02,170 --> 00:01:03,600
+The path is slick tonight.
+
+32
+00:01:04,000 --> 00:01:05,815
+Mind the third step. It's rotten.
+
+33
+00:01:06,215 --> 00:01:08,195
+I know that step
+better than you do.
+
+34
+00:01:08,595 --> 00:01:09,970
+Then why are you limping?
+
+35
+00:01:10,370 --> 00:01:12,460
+Because I forgot
+about the third step.
+
+36
+00:01:12,860 --> 00:01:14,060
+Keep your voice down.
+
+37
+00:01:14,460 --> 00:01:15,660
+Why? Who's listening?
+
+38
+00:01:16,060 --> 00:01:17,820
+The Council has ears everywhere.
+
+39
+00:01:18,220 --> 00:01:19,650
+Even in a place like this?
+
+40
+00:01:20,050 --> 00:01:21,810
+Especially in a place like this.
+
+41
+00:01:22,210 --> 00:01:24,025
+Look there. A light on the water.
+
+42
+00:01:24,425 --> 00:01:25,625
+That's no ship.
+
+43
+00:01:26,025 --> 00:01:27,455
+It's too small for a ship.
+
+44
+00:01:27,855 --> 00:01:29,055
+A rowing boat, then.
+
+45
+00:01:29,455 --> 00:01:30,940
+In this swell? They're mad.
+
+46
+00:01:31,340 --> 00:01:32,540
+Or desperate.
+
+47
+00:01:32,940 --> 00:01:35,580
+<i>The boat rose and fell between the waves.</i>
+
+48
+00:01:35,980 --> 00:01:37,180
+Throw them a rope!
+
+49
+00:01:37,580 --> 00:01:39,010
+I've only got half a rope.
+
+50
+00:01:39,410 --> 00:01:40,675
+Then throw half a rope!
+
+51
+00:01:41,075 --> 00:01:42,275
+Got it! Pull!
+
+52
+00:01:42,675 --> 00:01:44,160
+They're heavy. Pull harder!
+
+53
+00:01:44,560 --> 00:01:45,760
+There's two of them.
+
+54
+00:01:46,160 --> 00:01:47,865
+Three. Look, under the blanket.
+
+55
+00:01:48,265 --> 00:01:49,465
+Is he breathing?
+
+56
+00:01:49,865 --> 00:01:51,845
+Barely. Get him up
+to the Lamp room.
+
+57
+00:01:52,245 --> 00:01:53,675
+It's warm there, at least.
+
+58
+00:01:54,075 --> 00:01:55,560
+Mara, who are these people?
+
+59
+00:01:55,960 --> 00:01:57,160
+I don't know yet.
+
+60
+00:01:57,560 --> 00:01:59,265
+You said nobody comes out here.
+
+61
+00:01:59,665 --> 00:02:02,580
+I said nobody goes out
+on the rocks. Different thing.
+
+62
+00:02:02,980 --> 00:02:05,180
+Captain Odell is not
+going to like this.
+
+63
+00:02:05,580 --> 00:02:07,450
+Captain Odell isn't going to know.
+
+64
+00:02:07,850 --> 00:02:09,555
+You can't hide three strangers.
+
+65
+00:02:09,955 --> 00:02:11,155
+Watch me.
+
+66
+00:02:11,555 --> 00:02:12,985
+The tall one is waking up.
+
+67
+00:02:13,385 --> 00:02:14,595
+Easy now. You're safe.
+
+68
+00:02:14,995 --> 00:02:16,260
+Where... where is this?
+
+69
+00:02:16,660 --> 00:02:18,420
+Greywater Point. The lighthouse.
+
+70
+00:02:18,820 --> 00:02:20,020
+Is the Lamp lit?
+
+71
+00:02:20,420 --> 00:02:21,620
+It is now. Why?
+
+72
+00:02:22,020 --> 00:02:23,670
+Because they follow the light.
+
+73
+00:02:24,070 --> 00:02:25,280
+Who follows the light?
+
+74
+00:02:25,680 --> 00:02:27,495
+The ones who sank the *Marigold*.
+
+75
+00:02:27,895 --> 00:02:29,985
+<i>Nobody spoke for a long moment.</i>
+
+76
+00:02:30,385 --> 00:02:32,310
+I think you'd
+better start talking.
+
+77
+00:02:32,710 --> 00:02:34,910
+I think I'd better
+have some soup first.
+
+78
+00:02:35,310 --> 00:02:36,510
+Pip! Soup! Now!
+
+79
+00:02:36,910 --> 00:02:38,670
+Coming! What's all the shouting?
+
+80
+00:02:39,070 --> 00:02:40,270
+We have guests.
+
+81
+00:02:40,670 --> 00:02:41,870
+Guests? At this hour?
+
+82
+00:02:42,270 --> 00:02:44,415
+Don't ask questions.
+Just heat the pot.
+
+83
+00:02:44,815 --> 00:02:46,015
+Yes, ma'am.
+
+84
+00:02:46,415 --> 00:02:47,845
+He's a good lad, you know.
+
+85
+00:02:48,245 --> 00:02:49,445
+He's a nosy lad.
+
+86
+00:02:49,845 --> 00:02:51,275
+Same thing, in this house.
+
+87
+00:02:51,675 --> 00:02:53,545
+Tell me about the Harbour Council.
+
+88
+00:02:53,945 --> 00:02:56,090
+They run the
+port. They run everything.
+
+89
+00:02:56,490 --> 00:02:57,755
+And they want you dead?
+
+90
+00:02:58,155 --> 00:03:00,190
+They want my
+cargo. Dead is optional.
+
+91
+00:03:00,590 --> 00:03:01,790
+What cargo?
+
+92
+00:03:02,190 --> 00:03:03,620
+Letters. Hundreds of them.
+
+93
+00:03:04,020 --> 00:03:05,220
+Letters from whom?
+
+94
+00:03:05,620 --> 00:03:07,435
+From the families of the drowned.
+
+95
+00:03:07,835 --> 00:03:09,650
+Why would the Council want those?
+
+96
+00:03:10,050 --> 00:03:11,755
+Because the letters name names.
+
+97
+00:03:12,155 --> 00:03:14,190
+<i>The wind rattled the shutters.</i>
+
+98
+00:03:14,590 --> 00:03:16,680
+I'll need a pen
+and a very large lamp.
+
+99
+00:03:17,080 --> 00:03:18,280
+You'll have both.
+
+100
+00:03:18,680 --> 00:03:20,220
+Pip, bring the good candles.
+
+101
+00:03:20,620 --> 00:03:21,995
+The good candles? Really?
+
+102
+00:03:22,395 --> 00:03:23,595
+Tonight, yes.
+
+103
+00:03:23,995 --> 00:03:26,140
+Is this what it
+feels like to be brave?
+
+104
+00:03:26,540 --> 00:03:28,520
+It feels like
+being cold and hungry.
+
+105
+00:03:28,920 --> 00:03:30,625
+Then I've been brave for years.
+
+106
+00:03:31,025 --> 00:03:32,510
+Get some sleep, all of you.
+
+107
+00:03:32,910 --> 00:03:34,110
+And you?
+
+108
+00:03:34,510 --> 00:03:36,105
+Someone has to mind the Lamp.
+
+109
+00:03:36,505 --> 00:03:37,705
+Goodnight, Mara.
+
+110
+00:03:38,105 --> 00:03:39,305
+Goodnight, Pip.
+
+111
+00:03:39,705 --> 00:03:42,070
+<i>Far below, the sea kept its secrets.</i>
+
