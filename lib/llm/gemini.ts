@@ -1,6 +1,6 @@
 import { ApiError, GoogleGenAI } from "@google/genai";
 import { settingsFor, type LlmConfig } from "./config";
-import { ProviderError } from "./errors";
+import { ProviderError, parseRetryDelayMs, type ProviderErrorKind } from "./errors";
 import { translateSystemPrompt, translateUserPrompt } from "./prompts";
 import type {
   ExtractGlossaryInput,
@@ -14,6 +14,9 @@ import {
   toResponseJsonSchema,
   type TranslateRequest,
 } from "./schemas";
+
+/** Przy tych błędach próbujemy modelu zapasowego. 429 nie: limit jest per projekt, pomaga backoff. */
+const FALLBACK_KINDS = new Set<ProviderErrorKind>(["model-not-found", "overloaded", "timeout"]);
 
 /** Jedyny plik, który zna SDK Gemini. */
 export class GeminiProvider implements TranslateProvider {
@@ -48,14 +51,14 @@ export class GeminiProvider implements TranslateProvider {
       return { ...(await this.call(this.config.model, system, user, schema)), notice: undefined as string | undefined };
     } catch (e) {
       const err = toProviderError(e);
-      if (err.kind === "model-not-found" && this.config.fallbackModel) {
-        console.warn(`[llm] Model ${this.config.model} niedostępny (404), używam ${this.config.fallbackModel}.`);
+      if (FALLBACK_KINDS.has(err.kind) && this.config.fallbackModel) {
+        console.warn(`[llm] Model ${this.config.model} niedostępny (${err.kind}), używam ${this.config.fallbackModel}.`);
         const r = await this.call(this.config.fallbackModel, system, user, schema).catch((e2) => {
           throw toProviderError(e2);
         });
         return {
           ...r,
-          notice: `Model ${this.config.model} jest niedostępny, użyto modelu zapasowego ${this.config.fallbackModel}.`,
+          notice: `Model ${this.config.model} jest niedostępny (${err.kind}), użyto modelu zapasowego ${this.config.fallbackModel}.`,
         };
       }
       throw err;
@@ -99,7 +102,7 @@ export function toProviderError(e: unknown): ProviderError {
   if (e instanceof ApiError) {
     const status = e.status;
     if (status === 404) return new ProviderError("model-not-found", e.message, undefined, status);
-    if (status === 429) return new ProviderError("rate-limit", e.message, undefined, status);
+    if (status === 429) return new ProviderError("rate-limit", e.message, parseRetryDelayMs(e.message), status);
     if (status === 500 || status === 503 || status === 504)
       return new ProviderError("overloaded", e.message, undefined, status);
     return new ProviderError("other", e.message, undefined, status);
