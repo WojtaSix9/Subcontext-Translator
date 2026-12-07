@@ -1,0 +1,47 @@
+{
+  "context": {
+    "title": "The Greywater Light (serial zmyślony na potrzeby testów)",
+    "tone": "mroczna, morska powieść grozy; krótkie, oszczędne dialogi",
+    "defaultAddressForm": "ty",
+    "notes": "Rozmowy bohaterów są nieformalne."
+  },
+  "characters": [
+    {
+      "name": "Mara",
+      "notes": "latarniczka, kobieta, twarda",
+      "address_forms": "ty z Pipem i Odellem"
+    },
+    {
+      "name": "Pip",
+      "notes": "młody pomocnik, chłopak",
+      "address_forms": "mówi do Mary po imieniu"
+    },
+    {
+      "name": "Captain Odell",
+      "notes": "kapitan portu, mężczyzna",
+      "address_forms": ""
+    }
+  ],
+  "terms": [
+    {
+      "source": "the Lamp",
+      "target": "Latarnia",
+      "note": "główne światło latarni"
+    },
+    {
+      "source": "Harbour Council",
+      "target": "Rada Portowa",
+      "note": ""
+    },
+    {
+      "source": "Greywater Point",
+      "target": "Przylądek Szarej Wody",
+      "note": ""
+    },
+    {
+      "source": "Marigold",
+      "target": "Nagietek",
+      "note": "nazwa statku"
+    }
+  ]
+}
