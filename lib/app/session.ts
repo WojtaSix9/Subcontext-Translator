@@ -93,25 +93,37 @@ export interface PreviewRow {
   end: string;
   source: string;
   translation: string;
+  /** Łamanie linii zostało zmienione względem odpowiedzi modelu (opcja automatycznego łamania). */
+  rewrapped: boolean;
+  /** Tłumaczenie dokładnie tak, jak zwrócił model (przed zmianą łamania). */
+  modelTranslation: string;
   status: EpisodeResult["entries"][number]["status"];
   warnings: EntryWarning[];
 }
 
-export function previewRows(ep: LoadedEpisode, result: EpisodeResult | undefined, terms: Glossary["terms"]): PreviewRow[] {
+export function previewRows(
+  ep: LoadedEpisode,
+  result: EpisodeResult | undefined,
+  terms: Glossary["terms"],
+  opts: { wrap?: boolean } = {},
+): PreviewRow[] {
   if (!result) return [];
-  const assembled = assembleEntries(ep.entries, result);
-  const reports = reportEpisode(ep.entries, result, terms.map((t) => ({ source: t.source, target: t.target })));
+  const plain = assembleEntries(ep.entries, result);
+  const assembled = assembleEntries(ep.entries, result, opts);
+  const reports = reportEpisode(ep.entries, result, terms.map((t) => ({ source: t.source, target: t.target })), opts);
   return ep.entries.map((e, i) => ({
     index: e.index,
     start: e.start,
     end: e.end,
     source: e.lines.join("\n"),
     translation: assembled[i]!.lines.join("\n"),
+    modelTranslation: plain[i]!.lines.join("\n"),
+    rewrapped: assembled[i]!.lines.join("\n") !== plain[i]!.lines.join("\n"),
     status: result.entries[i]!.status,
     warnings: reports[i]!.warnings,
   }));
 }
 
-export function outputSrt(ep: LoadedEpisode, result: EpisodeResult): string {
-  return serializeSrt(assembleEntries(ep.entries, result));
+export function outputSrt(ep: LoadedEpisode, result: EpisodeResult, opts: { wrap?: boolean } = {}): string {
+  return serializeSrt(assembleEntries(ep.entries, result, opts));
 }

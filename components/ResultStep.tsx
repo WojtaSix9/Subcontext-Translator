@@ -23,22 +23,24 @@ interface Props {
   glossary: Glossary;
   usage: Usage;
   calls: number;
+  autoWrap: boolean;
+  onAutoWrap: (v: boolean) => void;
   onBack: () => void;
 }
 
-export function ResultStep({ episodes, results, glossary, usage, calls, onBack }: Props) {
+export function ResultStep({ episodes, results, glossary, usage, calls, autoWrap, onAutoWrap, onBack }: Props) {
   const available = episodes.filter((e) => results.has(e.id));
   const [selected, setSelected] = useState(available[0]?.id ?? "");
   const [onlyWarnings, setOnlyWarnings] = useState(false);
   const ep = available.find((e) => e.id === selected) ?? available[0];
-  const rows = useMemo(() => (ep ? previewRows(ep, results.get(ep.id), glossary.terms) : []), [ep, results, glossary.terms]);
+  const rows = useMemo(() => (ep ? previewRows(ep, results.get(ep.id), glossary.terms, { wrap: autoWrap }) : []), [ep, results, glossary.terms, autoWrap]);
   const shown = onlyWarnings ? rows.filter((r) => r.warnings.length > 0 || r.status !== "ok") : rows;
   const warnCount = rows.filter((r) => r.warnings.length > 0).length;
   const incomplete = available.filter((e) => !summarizeEpisode(results.get(e.id), e.entries.length).complete);
 
-  const downloadOne = (e: LoadedEpisode) => download(outputFileName(e.fileName), outputSrt(e, results.get(e.id)!), "application/x-subrip;charset=utf-8");
+  const downloadOne = (e: LoadedEpisode) => download(outputFileName(e.fileName), outputSrt(e, results.get(e.id)!, { wrap: autoWrap }), "application/x-subrip;charset=utf-8");
   const downloadZip = async () =>
-    download("subcontext-pl.zip", await buildZip(available.map((e) => ({ name: outputFileName(e.fileName), content: outputSrt(e, results.get(e.id)!) }))), "application/zip");
+    download("subcontext-pl.zip", await buildZip(available.map((e) => ({ name: outputFileName(e.fileName), content: outputSrt(e, results.get(e.id)!, { wrap: autoWrap }) }))), "application/zip");
 
   return (
     <div className="space-y-4">
@@ -61,6 +63,10 @@ export function ResultStep({ episodes, results, glossary, usage, calls, onBack }
           </select>
           {ep && <Button variant="secondary" onClick={() => downloadOne(ep)}>Pobierz {outputFileName(ep.fileName)}</Button>}
           <label className="flex items-center gap-1">
+            <input type="checkbox" checked={autoWrap} onChange={(e) => onAutoWrap(e.target.checked)} />
+            Łam długie linie ({rows.filter((r) => r.rewrapped).length} zmian)
+          </label>
+          <label className="flex items-center gap-1">
             <input type="checkbox" checked={onlyWarnings} onChange={(e) => setOnlyWarnings(e.target.checked)} />
             Tylko z ostrzeżeniami ({warnCount})
           </label>
@@ -78,6 +84,12 @@ export function ResultStep({ episodes, results, glossary, usage, calls, onBack }
                   <td className="px-2 py-1 whitespace-pre-wrap">{r.source}</td>
                   <td className="px-2 py-1 whitespace-pre-wrap">
                     {r.translation}
+                    {r.rewrapped && (
+                      <div className="mt-1 border-l-2 border-sky-300 pl-2 text-xs text-sky-800">
+                        zmieniono łamanie, model zwrócił:
+                        <div className="whitespace-pre-wrap text-neutral-500">{r.modelTranslation}</div>
+                      </div>
+                    )}
                     {r.status !== "ok" && <div className="text-red-700">⚠ nie przetłumaczono ({r.status})</div>}
                     {r.warnings.map((w) => <div key={w.code} className="text-amber-700">⚠ {w.message}</div>)}
                   </td>

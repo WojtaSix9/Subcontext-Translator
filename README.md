@@ -2,12 +2,16 @@
 
 Context-aware subtitle translator. Upload a whole season of SRT files, add series context, review a shared glossary, and get Polish subtitles with original timecodes intact. Built with Next.js and the Gemini API, deployed on Vercel.
 
+Live: https://subcontext.vercel.app
+
 ## How it works
 
 1. **Upload** one or more `.srt` files. Episode order is detected from file names and can be changed. Add series title, tone, address form (ty / Pan) and notes.
 2. **Glossary.** Either let the model extract terms, characters and episode summaries from the whole season (one extra request), or write your own (`Raven = Kruk | note`, `Alfie: description`) and skip that request. The result is an editable table; you approve it before translation starts.
 3. **Translate.** Episodes run in parallel with the approved glossary, batches inside an episode run in sequence with a rolling window of neighbouring lines. Each batch is validated (ids, order, empty lines, formatting tags) and repaired by retrying, splitting, and finally leaving the original line.
 4. **Download** `<name>.pl.srt` files (UTF-8) or a ZIP, with a side-by-side preview and a list of warnings.
+
+Optional **automatic line breaking** (off by default): only entries with a line over 42 characters or more than two lines are re-wrapped (split into two balanced lines, preferably after punctuation; dialogue lines and `<i>` tags are handled safely). The preview shows what changed and what the model originally returned.
 
 The model only ever sees `id` and text. Entry numbers and timecodes are taken from the original file, so they cannot drift.
 

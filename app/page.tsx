@@ -31,6 +31,7 @@ export default function Home() {
   const [mode, setMode] = useState<GlossaryMode>("auto");
   const [manualText, setManualText] = useState("");
   const [concurrency, setConcurrency] = useState(3);
+  const [autoWrap, setAutoWrap] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -162,6 +163,8 @@ export default function Home() {
           onMode={setMode}
           manualText={manualText}
           onManualText={setManualText}
+          autoWrap={autoWrap}
+          onAutoWrap={setAutoWrap}
           concurrency={concurrency}
           onConcurrency={setConcurrency}
           estimate={estimate}
@@ -198,7 +201,7 @@ export default function Home() {
         />
       )}
       {step === "result" && glossary && (
-        <ResultStep episodes={usable} results={results} glossary={glossary} usage={totals.usage} calls={totals.calls} onBack={() => setStep("progress")} />
+        <ResultStep episodes={usable} results={results} glossary={glossary} usage={totals.usage} calls={totals.calls} autoWrap={autoWrap} onAutoWrap={setAutoWrap} onBack={() => setStep("progress")} />
       )}
     </main>
   );

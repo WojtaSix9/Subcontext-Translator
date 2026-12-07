@@ -27,6 +27,8 @@ interface Props {
   onMode: (m: GlossaryMode) => void;
   manualText: string;
   onManualText: (t: string) => void;
+  autoWrap: boolean;
+  onAutoWrap: (v: boolean) => void;
   concurrency: number;
   onConcurrency: (n: number) => void;
   estimate: CallEstimate;
@@ -126,6 +128,16 @@ export function UploadStep(p: Props) {
         <Field label="Własne pozycje" hint="po jednej w linii: „Raven = Kruk | uwaga” albo „Alfie: opis postaci”">
           <textarea className={`${inputClass} font-mono`} rows={4} value={p.manualText} onChange={(e) => p.onManualText(e.target.value)} />
         </Field>
+      </Section>
+
+      <Section title="Łamanie linii">
+        <label className="flex items-start gap-2 text-sm">
+          <input type="checkbox" checked={p.autoWrap} onChange={(e) => p.onAutoWrap(e.target.checked)} className="mt-1" />
+          <span>
+            <b>Łam długie linie automatycznie</b> (domyślnie wyłączone). Zmienia tylko wpisy z linią dłuższą niż 42 znaki lub
+            z więcej niż dwiema liniami; reszta zostaje tak, jak podzielił ją model. W podglądzie zobaczysz, co zmieniono, i możesz to przełączyć też w kroku 4.
+          </span>
+        </label>
       </Section>
 
       <Section title="Klucz API Gemini">
