@@ -29,6 +29,8 @@ export interface TranslateSeasonOptions {
   repair?: Partial<RepairOptions>;
   signal?: AbortSignal;
   onProgress?: (episodeId: string, p: EpisodeProgress) => void;
+  /** Wynik częściowy odcinka po każdej paczce (do zapisu postępu). */
+  onCheckpoint?: (episodeId: string, r: EpisodeResult) => void;
   /** Wyniki z poprzedniego przebiegu (ponowienie): ukończone paczki są pomijane. */
   previous?: Map<string, EpisodeResult>;
   /** Tylko te odcinki (np. ponowienie jednego odcinka). */
@@ -86,6 +88,7 @@ export async function translateSeason(
       repair: o.repair,
       signal: stop.signal,
       onProgress: (p) => o.onProgress?.(e.id, p),
+      onCheckpoint: (r) => o.onCheckpoint?.(e.id, r),
       previous: o.previous?.get(e.id),
     });
     out.set(e.id, result);

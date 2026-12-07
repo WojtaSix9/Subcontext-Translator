@@ -19,6 +19,10 @@ The model only ever sees `id` and text. Entry numbers and timecodes are taken fr
 
 The key is entered in the page, kept only in the memory of the browser tab, and sent with each request in the `x-gemini-key` header. The server never stores or logs it. Without a key, translation does not start. Serve the app over HTTPS only.
 
+## Saved progress
+
+Progress (your subtitle files, settings, glossary and translated entries) is saved after every batch in this browser's IndexedDB, so you can close the tab and resume later: paste the key again and continue only what is unfinished. Nothing is sent to the server for this, and the API key is never saved. The "Delete saved progress" button on the resume banner clears it.
+
 ## Run locally
 
 ```bash

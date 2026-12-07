@@ -1,14 +1,16 @@
 "use client";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Header } from "@/components/Header";
 import { Hero } from "@/components/Hero";
 import { Stepper, type Step } from "@/components/Stepper";
 import { GlossaryStep } from "@/components/GlossaryStep";
 import { ProgressStep, type Live } from "@/components/ProgressStep";
 import { ResultStep } from "@/components/ResultStep";
+import { ResumeBanner } from "@/components/ResumeBanner";
 import { UploadStep, type ContextForm } from "@/components/UploadStep";
 import { loadEpisodes, moveItem, sortEpisodes, type LoadedEpisode } from "@/lib/app/files";
 import { draftGlossary, incompleteEpisodeIds, userContextWithOptions, type GlossaryDraft, type GlossaryMode } from "@/lib/app/session";
+import { clearSession, fromSaved, loadSession, saveSession, summarizeSaved, toSaved } from "@/lib/app/persist";
 import type { Glossary } from "@/lib/llm/schemas";
 import type { Usage } from "@/lib/llm/provider";
 import { createHttpTranslate } from "@/lib/pipeline/client";
@@ -37,6 +39,51 @@ export default function Home() {
   const [fatal, setFatal] = useState<string | null>(null);
   const abort = useRef<AbortController | null>(null);
   const resultsRef = useRef(results);
+  const [saved, setSaved] = useState<ReturnType<typeof fromSaved>>(null);
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const latest = useRef({ episodes, context, mode, manualText, concurrency, autoWrap, glossary: null as Glossary | null, draft: null as GlossaryDraft | null });
+
+  latest.current = { episodes, context, mode, manualText, concurrency, autoWrap, glossary, draft };
+
+  /** Zapis postępu w przeglądarce (IndexedDB), z opóźnieniem, żeby nie zapisywać po każdym znaku. */
+  function scheduleSave() {
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    saveTimer.current = setTimeout(() => {
+      const l = latest.current;
+      if (l.episodes.length === 0) return;
+      void saveSession(toSaved({ ...l, results: resultsRef.current }));
+    }, 700);
+  }
+
+  useEffect(() => {
+    void loadSession().then(setSaved);
+  }, []);
+
+  useEffect(() => {
+    scheduleSave();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [episodes, context, mode, manualText, concurrency, autoWrap, glossary, draft, results]);
+
+  function resume() {
+    if (!saved) return;
+    setEpisodes(saved.episodes);
+    setContext(saved.context);
+    setMode(saved.mode);
+    setManualText(saved.manualText);
+    setConcurrency(saved.concurrency);
+    setAutoWrap(saved.autoWrap);
+    setGlossary(saved.glossary);
+    setDraft(saved.draft);
+    resultsRef.current = saved.results;
+    setResults(saved.results);
+    setStep(saved.results.size > 0 && saved.glossary ? "progress" : saved.glossary ? "glossary" : "upload");
+    setSaved(null);
+  }
+
+  function discard() {
+    void clearSession();
+    setSaved(null);
+  }
 
   const usable = useMemo(() => episodes.filter((e) => !e.error), [episodes]);
   const estimate = useMemo(() => estimateCalls(usable.map((e) => e.entries), { glossary: mode === "auto" ? "auto" : "none" }), [usable, mode]);
@@ -112,6 +159,10 @@ export default function Home() {
         previous: resultsRef.current,
         only,
         onProgress: (id, p) => setLive((l) => ({ ...l, [id]: { done: p.doneEntries, total: p.totalEntries } })),
+        onCheckpoint: (id, r) => {
+          resultsRef.current = new Map(resultsRef.current).set(id, r);
+          scheduleSave();
+        },
       });
       const merged = new Map(resultsRef.current);
       for (const [id, r] of out) merged.set(id, r);
@@ -148,6 +199,7 @@ export default function Home() {
       <main id="app" className="scroll-mt-4 border-t border-line bg-mist">
         <div className="mx-auto max-w-4xl space-y-5 px-6 py-10">
           <Stepper step={step} canGo={canGo} locked={running} onGo={setStep} />
+          {saved && episodes.length === 0 && step === "upload" && <ResumeBanner summary={summarizeSaved(saved)} onResume={resume} onDiscard={discard} />}
 
       {step === "upload" && (
         <UploadStep
@@ -196,6 +248,8 @@ export default function Home() {
           live={live}
           running={running}
           fatal={fatal}
+          apiKey={apiKey}
+          onApiKey={setApiKey}
           onCancel={() => abort.current?.abort()}
           onRetryAll={() => void run(incompleteEpisodeIds(usable, resultsRef.current))}
           onRetryEpisode={(id) => void run(new Set([id]))}

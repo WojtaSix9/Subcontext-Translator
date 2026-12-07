@@ -60,6 +60,8 @@ export interface TranslateEpisodeOptions {
   repair?: Partial<RepairOptions>;
   signal?: AbortSignal;
   onProgress?: (p: EpisodeProgress) => void;
+  /** Wołane po każdej paczce z kopią wyniku częściowego (zapis postępu w przeglądarce). */
+  onCheckpoint?: (r: EpisodeResult) => void;
   /** Poprzedni wynik: paczki w całości gotowe są pomijane (ponowienie nieudanych). */
   previous?: EpisodeResult;
 }
@@ -103,6 +105,13 @@ export async function translateEpisode(entries: SrtEntry[], o: TranslateEpisodeO
   const batches = makeBudgetBatches(entries, { ...DEFAULT_BUDGET, ...o.budget });
   const isFinal = (s: EntryStatus) => s === "ok" || s === "untranslated";
   const done = () => results.filter((r) => isFinal(r.status)).length;
+  const snapshot = (): EpisodeResult => ({
+    entries: results.map((r) => ({ ...r })),
+    failedBatches: [...failedBatches],
+    cancelled,
+    stats,
+    ...(fatal ? { fatal } : {}),
+  });
 
   for (let b = 0; b < batches.length; b++) {
     const slice = batches[b]!;
@@ -147,10 +156,12 @@ export async function translateEpisode(entries: SrtEntry[], o: TranslateEpisodeO
       if (err.kind && FATAL_KINDS.has(err.kind)) {
         fatal = { kind: err.kind, message: err.message ?? "" };
         o.onProgress?.({ doneEntries: done(), totalEntries: n, batchIndex: b, totalBatches: batches.length });
+        o.onCheckpoint?.(snapshot());
         break;
       }
     }
     o.onProgress?.({ doneEntries: done(), totalEntries: n, batchIndex: b, totalBatches: batches.length });
+    o.onCheckpoint?.(snapshot());
   }
 
   return { entries: results, failedBatches, cancelled, stats, ...(fatal ? { fatal } : {}) };
