@@ -88,4 +88,14 @@ describe("GeminiProvider fallback", () => {
     const res = await providerWith(gen, "backup").translateBatch(req);
     expect(res.model).toBe("backup");
   });
+
+  it("gdy zawiodą oba modele, błąd zawiera informację o obu", async () => {
+    const gen = async ({ model }: { model: string }) => {
+      throw new ApiError({ message: model === "primary" ? "overloaded" : dailyMsg, status: model === "primary" ? 503 : 429 });
+    };
+    await expect(providerWith(gen, "backup").translateBatch(req)).rejects.toMatchObject({
+      kind: "quota-exhausted",
+      message: expect.stringContaining("[model główny primary: overloaded]"),
+    });
+  });
 });

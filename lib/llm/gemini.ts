@@ -70,7 +70,14 @@ export class GeminiProvider implements TranslateProvider {
       if (FALLBACK_KINDS.has(err.kind) && this.config.fallbackModel) {
         console.warn(`[llm] Model ${this.config.model} niedostępny (${err.kind}), używam ${this.config.fallbackModel}.`);
         const r = await this.call(this.config.fallbackModel, system, user, schema, overrides).catch((e2) => {
-          throw toProviderError(e2);
+          const second = toProviderError(e2);
+          // Pokazujemy oba błędy: model główny też zawiódł, to nie jest tylko wina zapasowego.
+          throw new ProviderError(
+            second.kind,
+            `${second.message} [model główny ${this.config.model}: ${err.kind}]`,
+            second.retryAfterMs,
+            second.status,
+          );
         });
         return {
           ...r,
@@ -94,7 +101,7 @@ export class GeminiProvider implements TranslateProvider {
           maxOutputTokens: s.maxOutputTokens,
           responseMimeType: "application/json",
           responseJsonSchema: schema,
-          thinkingConfig: { thinkingLevel: s.thinkingLevel as never },
+          ...(s.thinkingLevel ? { thinkingConfig: { thinkingLevel: s.thinkingLevel as never } } : {}),
           httpOptions: { timeout: s.requestTimeoutMs },
         },
       });
@@ -113,6 +120,15 @@ export class GeminiProvider implements TranslateProvider {
   }
 }
 
+/** Wyciąga z komunikatu Google: który limit i dla jakiego modelu (bez treści użytkownika). */
+function quotaDetail(message: string): string {
+  const limit = /limit:\s*(\d+)/.exec(message)?.[1];
+  const model = /model:\s*([\w.\-]+)/.exec(message)?.[1] ?? /"model"\s*:\s*"([\w.\-]+)"/.exec(message)?.[1];
+  const id = /"quotaId"\s*:\s*"([^"]+)"/.exec(message)?.[1];
+  const parts = [model && `model ${model}`, limit && `limit ${limit}`, id].filter(Boolean);
+  return parts.length ? ` (${parts.join(", ")})` : "";
+}
+
 export function toProviderError(e: unknown): ProviderError {
   if (e instanceof ProviderError) return e;
   if (e instanceof ApiError) {
@@ -124,7 +140,7 @@ export function toProviderError(e: unknown): ProviderError {
       if (/PerDay/i.test(e.message) || (delay !== undefined && delay > QUOTA_WAIT_LIMIT_MS)) {
         return new ProviderError(
           "quota-exhausted",
-          "Wyczerpany dzienny limit zapytań do API Gemini dla tego modelu (np. darmowy plan). Włącz płatny plan lub poczekaj na reset limitu.",
+          `Wyczerpany dzienny limit zapytań do API Gemini (np. darmowy plan).${quotaDetail(e.message)} Włącz płatny plan lub poczekaj na reset limitu.`,
           delay,
           status,
         );

@@ -11,8 +11,8 @@ export interface LlmConfig {
 export type ThinkingLevel = "minimal" | "low" | "medium" | "high";
 
 export interface ModelSettings {
-  /** Poziom "thinking". Tłumaczenie nie potrzebuje głębokiego rozumowania. */
-  thinkingLevel: ThinkingLevel;
+  /** Poziom "thinking"; brak = parametr nie jest wysyłany (np. Gemma go nie obsługuje). */
+  thinkingLevel?: ThinkingLevel;
   /** Twardy limit tokenów wyjścia (wliczając myślenie). */
   maxOutputTokens: number;
   temperature: number;
@@ -29,10 +29,14 @@ const DEFAULTS: ModelSettings = {
   requestTimeoutMs: 60_000,
 };
 
-const OVERRIDES: Record<string, Partial<ModelSettings>> = {};
+// Dopasowanie po prefiksie ID modelu. Dłuższy czas dla modeli z wolniejszym wyjściem dodawaj tutaj.
+const OVERRIDES: { prefix: string; settings: Partial<ModelSettings> }[] = [
+  { prefix: "gemma", settings: { thinkingLevel: undefined } },
+];
 
 export function settingsFor(model: string): ModelSettings {
-  return { ...DEFAULTS, ...(OVERRIDES[model] ?? {}) };
+  const o = OVERRIDES.find((x) => model.startsWith(x.prefix));
+  return o ? { ...DEFAULTS, ...o.settings } : { ...DEFAULTS };
 }
 
 export function loadLlmConfig(env: Record<string, string | undefined> = process.env): LlmConfig {
