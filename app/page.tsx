@@ -5,6 +5,8 @@ import { Hero } from "@/components/Hero";
 import { Stepper, type Step } from "@/components/Stepper";
 import { ProgressStep, type Live } from "@/components/ProgressStep";
 import { ResultStep } from "@/components/ResultStep";
+import { CompareView } from "@/components/CompareView";
+import { ModelInfo, type ModelInfoData } from "@/components/ModelInfo";
 import { ResumeBanner } from "@/components/ResumeBanner";
 import { UploadStep, type ContextForm } from "@/components/UploadStep";
 import { loadEpisodes, moveItem, sortEpisodes, type LoadedEpisode } from "@/lib/app/files";
@@ -12,6 +14,7 @@ import { buildUserGlossary, incompleteEpisodeIds, userContextWithOptions } from 
 import { clearSession, fromSaved, loadSession, saveSession, summarizeSaved, toSaved } from "@/lib/app/persist";
 import type { Glossary } from "@/lib/llm/schemas";
 import type { Usage } from "@/lib/llm/provider";
+import { readDailyUsage, withUsage, type DailyUsage } from "@/lib/app/usage";
 import { parseUserGlossary } from "@/lib/pipeline/userGlossary";
 import { createHttpTranslate } from "@/lib/pipeline/client";
 import type { EpisodeResult } from "@/lib/pipeline/episode";
@@ -36,6 +39,10 @@ export default function Home() {
   const [fatal, setFatal] = useState<string | null>(null);
   const abort = useRef<AbortController | null>(null);
   const resultsRef = useRef(results);
+  const [view, setView] = useState<"translate" | "compare">("translate");
+  const [modelInfo, setModelInfo] = useState<ModelInfoData | null>(null);
+  const [usedModels, setUsedModels] = useState<Record<string, number>>({});
+  const [today, setToday] = useState<DailyUsage>({ day: "", calls: {} });
   const [saved, setSaved] = useState<ReturnType<typeof fromSaved>>(null);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const latest = useRef({ episodes, context, manualText, concurrency, autoWrap, glossary: null as Glossary | null });
@@ -54,6 +61,11 @@ export default function Home() {
 
   useEffect(() => {
     void loadSession().then(setSaved);
+    setToday(readDailyUsage());
+    fetch("/api/model")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((m) => setModelInfo(m))
+      .catch(() => setModelInfo(null));
   }, []);
 
   useEffect(() => {
@@ -122,7 +134,10 @@ export default function Home() {
     setStep("progress");
     try {
       const out = await translateSeason(usable.map((e) => ({ id: e.id, entries: e.entries })), {
-        translate: createHttpTranslate({ apiKey, signal: ac.signal }),
+        translate: withUsage(createHttpTranslate({ apiKey, signal: ac.signal }), (model, t) => {
+          setUsedModels((u) => ({ ...u, [model]: (u[model] ?? 0) + 1 }));
+          setToday(t);
+        }),
         targetLanguage: "Polish",
         user: user(),
         glossary: freezeGlossary(g),
@@ -170,6 +185,23 @@ export default function Home() {
       <Hero />
       <main id="app" className="scroll-mt-4 border-t border-line bg-mist">
         <div className="mx-auto max-w-4xl space-y-5 px-6 py-10">
+          <div role="tablist" aria-label="Widok" className="flex gap-2">
+            {([["translate", "Tłumaczenie"], ["compare", "Porównanie"]] as const).map(([id, label]) => (
+              <button
+                key={id}
+                role="tab"
+                type="button"
+                aria-selected={view === id}
+                onClick={() => setView(id)}
+                className={`rounded-lg px-4 py-2 text-sm font-medium transition-colors ${view === id ? "bg-ink text-white" : "border border-line bg-paper text-ink hover:bg-brand-soft"}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          {view === "compare" && <CompareView />}
+          <div className={view === "translate" ? "space-y-5" : "hidden"}>
+          <ModelInfo info={modelInfo} used={usedModels} today={today} />
           <Stepper step={step} canGo={canGo} locked={running} onGo={setStep} />
           {saved && episodes.length === 0 && step === "upload" && <ResumeBanner summary={summarizeSaved(saved)} onResume={resume} onDiscard={discard} />}
 
@@ -214,6 +246,7 @@ export default function Home() {
       {step === "result" && glossary && (
         <ResultStep episodes={usable} results={results} glossary={glossary} usage={totals.usage} calls={totals.calls} autoWrap={autoWrap} onAutoWrap={setAutoWrap} onBack={() => setStep("progress")} />
       )}
+          </div>
         </div>
       </main>
     </>

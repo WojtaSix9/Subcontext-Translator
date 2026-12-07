@@ -5,7 +5,7 @@ const LINES = [
   { t: "00:12:06,520", e: "00:12:08,640", en: "Captain Odell will have my head.", pl: "Kapitan Odell urwie mi głowę." },
 ];
 
-/** Hero pokazuje to, co robi aplikacja: wpis z oryginalnym timecodem, tłumaczenie i terminy z glosariusza. */
+/** Hero pokazuje to, co robi aplikacja: wpis z oryginalnym timecodem, tłumaczenie i własne terminy. */
 function SampleCard() {
   return (
     <div className="rounded-2xl border border-line bg-paper p-4 shadow-[0_20px_50px_-24px_rgba(40,93,245,0.35)]" aria-label="Przykład tłumaczenia dwóch wpisów">
@@ -47,7 +47,7 @@ export function Hero() {
             Napisy do całego sezonu, w jednym tonie.
           </h1>
           <p className="mt-5 max-w-[34rem] text-[17px] leading-relaxed text-ink-soft">
-            Wgraj pliki SRT, podaj kontekst serialu i zatwierdź wspólny glosariusz. Dostajesz polskie napisy z oryginalnymi numerami i timecodami.
+            Wgraj pliki SRT, podaj kontekst serialu i własne terminy. Dostajesz polskie napisy z oryginalnymi numerami i timecodami.
           </p>
           <div className="mt-7 flex flex-wrap items-center gap-3">
             <a

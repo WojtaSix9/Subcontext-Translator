@@ -19,6 +19,14 @@ The model only ever sees `id` and text. Entry numbers and timecodes are taken fr
 
 The key is entered in the page, kept only in the memory of the browser tab, and sent with each request in the `x-gemini-key` header. The server never stores or logs it. Without a key, translation does not start. Serve the app over HTTPS only.
 
+## Compare tab
+
+The "Porównanie" tab compares two `.srt` files (for example a translation without context and with context) side by side, optionally with the English original as a third column. Entries are matched by timecode; entries without a counterpart are shown separately instead of being guessed. Optional checkboxes: only differences, word-level highlighting. Everything runs in the browser, nothing is uploaded.
+
+## Model and usage info
+
+The page shows which model the server uses (`GET /api/model`, from the environment variables) and which model actually answered in the current session. A per-day counter of successful requests is kept in the browser (day in Pacific time, when Google resets daily limits). Google does not expose the remaining quota through the API, so check the real limits in Google AI Studio (Rate limit tab).
+
 ## Saved progress
 
 Progress (your subtitle files, settings, own terms and translated entries) is saved after every batch in this browser's IndexedDB, so you can close the tab and resume later: paste the key again and continue only what is unfinished. Nothing is sent to the server for this, and the API key is never saved. The "Delete saved progress" button on the resume banner clears it.
