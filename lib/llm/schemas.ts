@@ -21,7 +21,8 @@ export function toResponseJsonSchema(schema: z.ZodType): Record<string, unknown>
 
 // --- Żądania API (walidacja po stronie serwera) ---
 
-export const MAX_ENTRIES_PER_BATCH = 100;
+// Musi być >= DEFAULT_BUDGET.maxEntries (pilnuje tego tests/optimize.test.ts).
+export const MAX_ENTRIES_PER_BATCH = 300;
 export const MAX_ENTRY_CHARS = 1000;
 
 const contextEntry = z.object({

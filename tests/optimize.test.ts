@@ -78,3 +78,13 @@ bez separatora
     expect(mergeUserGlossary(null, user).terms).toHaveLength(1);
   });
 });
+
+describe("spójność limitów API z domyślnym budżetem paczki", () => {
+  it("domyślna paczka mieści się w schemacie żądania", async () => {
+    const { DEFAULT_BUDGET } = await import("@/lib/pipeline/batch");
+    const { MAX_ENTRIES_PER_BATCH, TranslateRequestSchema } = await import("@/lib/llm/schemas");
+    expect(DEFAULT_BUDGET.maxEntries).toBeLessThanOrEqual(MAX_ENTRIES_PER_BATCH);
+    const entries = Array.from({ length: DEFAULT_BUDGET.maxEntries }, (_, i) => ({ id: i, text: "x" }));
+    expect(TranslateRequestSchema.safeParse({ entries }).success).toBe(true);
+  });
+});
