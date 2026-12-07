@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Logo } from "@/components/Logo";
-import { REPO } from "@/components/Header";
+import { REPO } from "@/lib/links";
 import "./globals.css";
 
 export const metadata = {
