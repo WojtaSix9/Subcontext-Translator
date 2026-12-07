@@ -63,8 +63,13 @@ describe("entryWarnings", () => {
     expect(entryWarnings({ ...base, end: "00:00:05,000", translatedLines: [`<i>${"a".repeat(42)}</i>`] })).toEqual([]);
   });
   it("prędkość czytania z timecodów", () => {
-    const w = entryWarnings({ ...base, end: "00:00:02,000", translatedLines: ["a".repeat(30)] });
+    // Oryginał krótki i wolny, tłumaczenie 25 zn./s = ponad limit i wyraźnie szybsze od oryginału.
+    const w = entryWarnings({ ...base, sourceText: "short one", end: "00:00:02,000", translatedLines: ["a".repeat(25), "a".repeat(25)] });
     expect(w.map((x) => x.code)).toEqual(["reading-speed"]);
+  });
+  it("prędkość czytania: bez alarmu, gdy oryginał jest równie szybki", () => {
+    const fast = "x".repeat(46);
+    expect(entryWarnings({ ...base, sourceText: fast, end: "00:00:02,000", translatedLines: ["a".repeat(24), "a".repeat(24)] })).toEqual([]);
   });
   it("glosariusz: odmiana nie daje fałszywego alarmu, brak terminu tak", () => {
     const terms = [{ source: "Raven", target: "Kruk" }];

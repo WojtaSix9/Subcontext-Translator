@@ -2,8 +2,8 @@ import { NextResponse } from "next/server";
 import { createProvider, ProviderError } from "@/lib/llm";
 import { GlossaryRequestSchema } from "@/lib/llm/schemas";
 
-// Glosariusz to jedno większe wywołanie; limit czasu do zweryfikowania przy wyborze hostingu (kamień 7).
-export const maxDuration = 120;
+// Glosariusz to jedno większe wywołanie. Vercel Hobby: maksimum 300 s (sprawdzone w dokumentacji).
+export const maxDuration = 300;
 
 export async function POST(req: Request) {
   const apiKey = req.headers.get("x-gemini-key")?.trim();

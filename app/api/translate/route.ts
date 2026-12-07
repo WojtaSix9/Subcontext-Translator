@@ -2,8 +2,9 @@ import { NextResponse } from "next/server";
 import { createProvider, ProviderError } from "@/lib/llm";
 import { TranslateRequestSchema } from "@/lib/llm/schemas";
 
-// Limit czasu funkcji do zweryfikowania przy wyborze hostingu (kamień 7).
-export const maxDuration = 60;
+// Vercel Hobby (Fluid compute): domyślnie i maksymalnie 300 s (sprawdzone w dokumentacji).
+// Jedno wywołanie = model główny (timeout 60 s) + ewentualnie zapasowy (60 s).
+export const maxDuration = 120;
 
 export async function POST(req: Request) {
   const apiKey = req.headers.get("x-gemini-key")?.trim();

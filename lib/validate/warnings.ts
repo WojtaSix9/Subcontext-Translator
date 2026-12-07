@@ -1,7 +1,7 @@
 import { stripTags } from "../srt/tags";
 import { timecodeToMs } from "../srt/time";
 
-export const LIMITS = { maxLineChars: 42, maxLines: 2, maxCps: 20 } as const;
+export const LIMITS = { maxLineChars: 42, maxLines: 2, maxCps: 20, readingSpeedWorseFactor: 1.25 } as const;
 
 export type WarningCode = "line-too-long" | "too-many-lines" | "reading-speed" | "glossary-missing";
 
@@ -40,8 +40,12 @@ export function entryWarnings(input: WarningInput): EntryWarning[] {
   if (ms > 0) {
     const chars = lines.join("").replace(/\s+/g, " ").trim().length;
     const cps = chars / (ms / 1000);
-    if (cps > LIMITS.maxCps) {
-      out.push({ code: "reading-speed", message: `Prędkość czytania ${cps.toFixed(1)} zn./s (limit ${LIMITS.maxCps}).` });
+    // Polski tekst jest zwykle dłuższy od angielskiego, więc samo przekroczenie progu to szum:
+    // ostrzegamy tylko, gdy tłumaczenie jest wyraźnie szybsze do czytania niż oryginał.
+    const srcChars = stripTags(input.sourceText).replace(/\s+/g, " ").trim().length;
+    const srcCps = srcChars / (ms / 1000);
+    if (cps > LIMITS.maxCps && cps > srcCps * LIMITS.readingSpeedWorseFactor) {
+      out.push({ code: "reading-speed", message: `Prędkość czytania ${cps.toFixed(1)} zn./s (limit ${LIMITS.maxCps}, oryginał ${srcCps.toFixed(1)}).` });
     }
   }
 
