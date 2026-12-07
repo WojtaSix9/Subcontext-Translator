@@ -1,45 +1,87 @@
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { CheckCircle, Info, WarningCircle, Warning } from "@phosphor-icons/react";
+import type { ButtonHTMLAttributes, ComponentType, ReactNode } from "react";
 
-export function Button({ variant = "primary", className = "", ...p }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "secondary" | "danger" }) {
+type IconType = ComponentType<{ size?: number; weight?: "regular" | "bold" | "fill"; className?: string }>;
+
+export function Button({
+  variant = "primary",
+  icon: Icon,
+  iconRight: IconRight,
+  className = "",
+  children,
+  ...p
+}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "secondary" | "danger"; icon?: IconType; iconRight?: IconType }) {
   const styles = {
-    primary: "bg-neutral-900 text-white hover:bg-neutral-700 disabled:bg-neutral-300",
-    secondary: "border border-neutral-300 bg-white hover:bg-neutral-100 disabled:text-neutral-400",
-    danger: "border border-red-300 bg-white text-red-700 hover:bg-red-50",
+    primary: "bg-brand text-white hover:bg-brand-deep disabled:bg-line disabled:text-ink-faint",
+    secondary: "border border-line bg-paper text-ink hover:bg-mist disabled:text-ink-faint disabled:hover:bg-paper",
+    danger: "border border-line bg-paper text-bad hover:bg-bad-soft",
   }[variant];
-  return <button type="button" className={`rounded px-3 py-1.5 text-sm font-medium disabled:cursor-not-allowed ${styles} ${className}`} {...p} />;
+  return (
+    <button
+      type="button"
+      className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed ${styles} ${className}`}
+      {...p}
+    >
+      {Icon && <Icon size={16} weight="bold" />}
+      {children}
+      {IconRight && <IconRight size={16} weight="bold" />}
+    </button>
+  );
 }
 
 export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
     <label className="block text-sm">
       <span className="font-medium">{label}</span>
-      {hint && <span className="ml-2 text-neutral-500">{hint}</span>}
-      <div className="mt-1">{children}</div>
+      {hint && <span className="ml-2 text-ink-faint">{hint}</span>}
+      <div className="mt-1.5">{children}</div>
     </label>
   );
 }
 
-export const inputClass = "w-full rounded border border-neutral-300 px-2 py-1.5 text-sm focus:border-neutral-900 focus:outline-none";
+export const inputClass =
+  "w-full rounded-[10px] border border-line bg-paper px-3 py-2 text-sm placeholder:text-ink-faint focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand-soft";
 
-export function Section({ title, children }: { title: string; children: ReactNode }) {
+export function Section({ title, icon: Icon, description, children }: { title: string; icon?: IconType; description?: string; children: ReactNode }) {
   return (
-    <section className="space-y-3 rounded-lg border border-neutral-200 bg-white p-4">
-      <h2 className="text-base font-semibold">{title}</h2>
+    <section className="space-y-4 rounded-2xl border border-line bg-paper p-5">
+      <header className="flex items-start gap-3">
+        {Icon && (
+          <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand">
+            <Icon size={18} weight="bold" />
+          </span>
+        )}
+        <div>
+          <h2 className="text-[15px] font-semibold tracking-[-0.02em]">{title}</h2>
+          {description && <p className="mt-0.5 text-sm text-ink-soft">{description}</p>}
+        </div>
+      </header>
       {children}
     </section>
   );
 }
 
-export function Notice({ tone = "info", children }: { tone?: "info" | "error" | "warn"; children: ReactNode }) {
-  const c = { info: "bg-blue-50 text-blue-900", warn: "bg-amber-50 text-amber-900", error: "bg-red-50 text-red-900" }[tone];
-  return <p className={`rounded px-3 py-2 text-sm ${c}`}>{children}</p>;
+export function Notice({ tone = "info", children }: { tone?: "info" | "error" | "warn" | "ok"; children: ReactNode }) {
+  const c = {
+    info: ["bg-brand-soft text-brand-deep", Info],
+    ok: ["bg-brand-soft text-brand-deep", CheckCircle],
+    warn: ["bg-warn-soft text-warn", Warning],
+    error: ["bg-bad-soft text-bad", WarningCircle],
+  }[tone] as [string, IconType];
+  const Icon = c[1];
+  return (
+    <p className={`flex items-start gap-2 rounded-xl px-3.5 py-2.5 text-sm ${c[0]}`}>
+      <Icon size={18} weight="bold" className="mt-px shrink-0" />
+      <span>{children}</span>
+    </p>
+  );
 }
 
 export function Bar({ value, max }: { value: number; max: number }) {
   const pct = max > 0 ? Math.min(100, Math.round((value / max) * 100)) : 0;
   return (
-    <div className="h-2 w-full overflow-hidden rounded bg-neutral-200" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
-      <div className="h-full bg-neutral-900 transition-all" style={{ width: `${pct}%` }} />
+    <div className="h-1.5 w-full overflow-hidden rounded-full bg-mist" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+      <div className="h-full rounded-full bg-brand transition-all" style={{ width: `${pct}%` }} />
     </div>
   );
 }

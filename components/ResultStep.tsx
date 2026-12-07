@@ -1,4 +1,5 @@
 "use client";
+import { ArrowLeft, DownloadSimple, FileZip, Columns, WarningCircle } from "@phosphor-icons/react";
 import { useMemo, useState } from "react";
 import { outputFileName, type LoadedEpisode } from "@/lib/app/files";
 import { outputSrt, previewRows, summarizeEpisode } from "@/lib/app/session";
@@ -43,55 +44,55 @@ export function ResultStep({ episodes, results, glossary, usage, calls, autoWrap
     download("subcontext-pl.zip", await buildZip(available.map((e) => ({ name: outputFileName(e.fileName), content: outputSrt(e, results.get(e.id)!, { wrap: autoWrap }) }))), "application/zip");
 
   return (
-    <div className="space-y-4">
-      <Section title="4. Wynik">
+    <div className="space-y-5">
+      <Section title="Wynik" icon={Columns} description="Oryginał i tłumaczenie obok siebie, z oryginalnymi timecodami.">
         {incomplete.length > 0 && (
           <Notice tone="warn">
             Nie wszystkie odcinki są kompletne ({incomplete.map((e) => e.fileName).join(", ")}). Nieprzetłumaczone wpisy zostają w oryginale, a numery i timecody są zawsze zachowane.
           </Notice>
         )}
         <div className="flex flex-wrap items-center gap-2">
-          <Button onClick={downloadZip} disabled={available.length === 0}>Pobierz wszystko (ZIP)</Button>
-          <Button variant="secondary" onClick={onBack}>← Postęp</Button>
-          <span className="text-sm text-neutral-500">
+          <Button icon={FileZip} onClick={downloadZip} disabled={available.length === 0}>Pobierz wszystko (ZIP)</Button>
+          <Button variant="secondary" icon={ArrowLeft} onClick={onBack}>Wróć do postępu</Button>
+          <span className="tnum text-sm text-ink-faint">
             Zapytań: {calls} · tokeny: {usage.inputTokens ?? 0} wejście / {usage.outputTokens ?? 0} wyjście
           </span>
         </div>
         <div className="flex flex-wrap items-center gap-2 text-sm">
-          <select className="rounded border border-neutral-300 px-2 py-1.5" value={ep?.id ?? ""} onChange={(e) => setSelected(e.target.value)}>
+          <select className="rounded-[10px] border border-line bg-paper px-2.5 py-2" value={ep?.id ?? ""} onChange={(e) => setSelected(e.target.value)}>
             {available.map((e) => <option key={e.id} value={e.id}>{e.fileName}</option>)}
           </select>
-          {ep && <Button variant="secondary" onClick={() => downloadOne(ep)}>Pobierz {outputFileName(ep.fileName)}</Button>}
+          {ep && <Button variant="secondary" icon={DownloadSimple} onClick={() => downloadOne(ep)}>Pobierz {outputFileName(ep.fileName)}</Button>}
           <label className="flex items-center gap-1">
-            <input type="checkbox" checked={autoWrap} onChange={(e) => onAutoWrap(e.target.checked)} />
+            <input type="checkbox" className="size-4 accent-brand" checked={autoWrap} onChange={(e) => onAutoWrap(e.target.checked)} />
             Łam długie linie ({rows.filter((r) => r.rewrapped).length} zmian)
           </label>
           <label className="flex items-center gap-1">
-            <input type="checkbox" checked={onlyWarnings} onChange={(e) => setOnlyWarnings(e.target.checked)} />
+            <input type="checkbox" className="size-4 accent-brand" checked={onlyWarnings} onChange={(e) => setOnlyWarnings(e.target.checked)} />
             Tylko z ostrzeżeniami ({warnCount})
           </label>
         </div>
-        <div className="max-h-[32rem] overflow-auto rounded border border-neutral-200">
+        <div className="max-h-[34rem] overflow-auto rounded-xl border border-line">
           <table className="w-full text-sm">
-            <thead className="sticky top-0 bg-neutral-100 text-left">
-              <tr><th className="px-2 py-1">#</th><th className="px-2 py-1">Czas</th><th className="px-2 py-1">Oryginał</th><th className="px-2 py-1">Tłumaczenie</th></tr>
+            <thead className="sticky top-0 bg-mist text-left text-ink-soft">
+              <tr><th className="px-3 py-2 font-medium">#</th><th className="px-3 py-2 font-medium">Czas</th><th className="px-3 py-2 font-medium">Oryginał</th><th className="px-3 py-2 font-medium">Tłumaczenie</th></tr>
             </thead>
             <tbody>
               {shown.map((r) => (
-                <tr key={r.index} className="border-t border-neutral-100 align-top">
-                  <td className="px-2 py-1 text-neutral-500">{r.index}</td>
-                  <td className="px-2 py-1 whitespace-nowrap text-neutral-500">{r.start}<br />{r.end}</td>
-                  <td className="px-2 py-1 whitespace-pre-wrap">{r.source}</td>
-                  <td className="px-2 py-1 whitespace-pre-wrap">
+                <tr key={r.index} className="border-t border-line align-top">
+                  <td className="tnum px-3 py-2 text-ink-faint">{r.index}</td>
+                  <td className="tnum px-3 py-2 whitespace-nowrap text-ink-faint">{r.start}<br />{r.end}</td>
+                  <td className="px-3 py-2 whitespace-pre-wrap text-ink-soft">{r.source}</td>
+                  <td className="px-3 py-2 whitespace-pre-wrap">
                     {r.translation}
                     {r.rewrapped && (
-                      <div className="mt-1 border-l-2 border-sky-300 pl-2 text-xs text-sky-800">
+                      <div className="mt-1 border-l-2 border-brand/40 pl-2 text-xs text-brand-deep">
                         zmieniono łamanie, model zwrócił:
-                        <div className="whitespace-pre-wrap text-neutral-500">{r.modelTranslation}</div>
+                        <div className="whitespace-pre-wrap text-ink-faint">{r.modelTranslation}</div>
                       </div>
                     )}
-                    {r.status !== "ok" && <div className="text-red-700">⚠ nie przetłumaczono ({r.status})</div>}
-                    {r.warnings.map((w) => <div key={w.code} className="text-amber-700">⚠ {w.message}</div>)}
+                    {r.status !== "ok" && <div className="mt-1 flex items-center gap-1 text-bad"><WarningCircle size={14} weight="bold" />nie przetłumaczono ({r.status})</div>}
+                    {r.warnings.map((w) => <div key={w.code} className="mt-1 flex items-start gap-1 text-warn"><WarningCircle size={14} weight="bold" className="mt-0.5 shrink-0" />{w.message}</div>)}
                   </td>
                 </tr>
               ))}

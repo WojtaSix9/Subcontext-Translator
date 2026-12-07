@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import { Logo } from "@/components/Logo";
+import { REPO } from "@/components/Header";
 import "./globals.css";
 
 export const metadata = {
@@ -6,18 +8,22 @@ export const metadata = {
   description: "Context-aware subtitle translator (EN → PL).",
 };
 
-const REPO = "https://github.com/WojtaSix9/Subcontext-Translator";
-
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="pl">
       <body>
         {children}
-        <footer className="mx-auto max-w-4xl px-6 pb-8 text-xs text-neutral-500">
-          subcontext · wolne oprogramowanie na licencji AGPL-3.0 ·{" "}
-          <a className="underline" href={REPO} target="_blank" rel="noreferrer">kod źródłowy</a>
-          <br />
-          Używaj tylko do plików, do których masz prawo. Klucz API nie jest zapisywany na serwerze.
+        <footer className="border-t border-line">
+          <div className="mx-auto flex max-w-5xl flex-col gap-3 px-6 py-8 text-sm text-ink-soft sm:flex-row sm:items-center sm:justify-between">
+            <Logo />
+            <p className="max-w-xl">
+              Wolne oprogramowanie na licencji AGPL-3.0,{" "}
+              <a className="underline decoration-line underline-offset-2 hover:text-ink" href={REPO} target="_blank" rel="noreferrer">
+                kod źródłowy
+              </a>
+              . Używaj tylko do plików, do których masz prawo. Klucz API nie jest zapisywany na serwerze.
+            </p>
+          </div>
         </footer>
       </body>
     </html>

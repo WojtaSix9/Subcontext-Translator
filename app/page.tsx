@@ -1,5 +1,8 @@
 "use client";
 import { useMemo, useRef, useState } from "react";
+import { Header } from "@/components/Header";
+import { Hero } from "@/components/Hero";
+import { Stepper, type Step } from "@/components/Stepper";
 import { GlossaryStep } from "@/components/GlossaryStep";
 import { ProgressStep, type Live } from "@/components/ProgressStep";
 import { ResultStep } from "@/components/ResultStep";
@@ -13,15 +16,6 @@ import type { EpisodeResult } from "@/lib/pipeline/episode";
 import { estimateCalls } from "@/lib/pipeline/estimate";
 import { freezeGlossary } from "@/lib/pipeline/glossary";
 import { translateSeason, type UserContext } from "@/lib/pipeline/season";
-
-type Step = "upload" | "glossary" | "progress" | "result";
-
-const STEPS: { id: Step; label: string }[] = [
-  { id: "upload", label: "1. Pliki i kontekst" },
-  { id: "glossary", label: "2. Glosariusz" },
-  { id: "progress", label: "3. Postęp" },
-  { id: "result", label: "4. Wynik" },
-];
 
 export default function Home() {
   const [step, setStep] = useState<Step>("upload");
@@ -81,8 +75,27 @@ export default function Home() {
     }
   }
 
-  async function run(only?: Set<string>) {
-    if (!glossary) return;
+  /** Szybka ścieżka: tylko plik i klucz. Glosariusz powstaje bez przeglądu, tłumaczenie rusza od razu. */
+  async function startNow() {
+    setBusy(true);
+    setError(null);
+    try {
+      const d = await draftGlossary({ episodes: usable, user: user(), mode, manualText, apiKey });
+      setDraft(d);
+      setGlossary(d.glossary);
+      resultsRef.current = new Map();
+      setResults(new Map());
+      setBusy(false);
+      await run(undefined, d.glossary);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Nie udało się rozpocząć tłumaczenia.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function run(only?: Set<string>, g: Glossary | null = glossary) {
+    if (!g) return;
     const ac = new AbortController();
     abort.current = ac;
     setRunning(true);
@@ -93,7 +106,7 @@ export default function Home() {
         translate: createHttpTranslate({ apiKey, signal: ac.signal }),
         targetLanguage: "Polish",
         user: user(),
-        glossary: freezeGlossary(glossary),
+        glossary: freezeGlossary(g),
         concurrency,
         signal: ac.signal,
         previous: resultsRef.current,
@@ -129,24 +142,12 @@ export default function Home() {
   const canGo = (s: Step) => s === "upload" || (s === "glossary" && glossary !== null) || ((s === "progress" || s === "result") && reached) || (s === "progress" && running);
 
   return (
-    <main className="mx-auto max-w-4xl space-y-4 p-6">
-      <header>
-        <h1 className="text-2xl font-semibold">subcontext</h1>
-        <p className="text-sm text-neutral-600">Tłumaczenie napisów SRT (EN → PL) z kontekstem całego sezonu. Numery i timecody zostają bez zmian.</p>
-      </header>
-      <nav className="flex flex-wrap gap-2 text-sm">
-        {STEPS.map((s) => (
-          <button
-            key={s.id}
-            type="button"
-            disabled={!canGo(s.id) || (running && s.id !== "progress")}
-            onClick={() => setStep(s.id)}
-            className={`rounded px-3 py-1 ${step === s.id ? "bg-neutral-900 text-white" : "bg-neutral-100 disabled:text-neutral-400"}`}
-          >
-            {s.label}
-          </button>
-        ))}
-      </nav>
+    <>
+      <Header />
+      <Hero />
+      <main id="app" className="scroll-mt-4 border-t border-line bg-mist">
+        <div className="mx-auto max-w-4xl space-y-5 px-6 py-10">
+          <Stepper step={step} canGo={canGo} locked={running} onGo={setStep} />
 
       {step === "upload" && (
         <UploadStep
@@ -171,6 +172,7 @@ export default function Home() {
           busy={busy}
           error={error}
           onNext={toGlossary}
+          onStartNow={startNow}
         />
       )}
       {step === "glossary" && glossary && (
@@ -203,6 +205,8 @@ export default function Home() {
       {step === "result" && glossary && (
         <ResultStep episodes={usable} results={results} glossary={glossary} usage={totals.usage} calls={totals.calls} autoWrap={autoWrap} onAutoWrap={setAutoWrap} onBack={() => setStep("progress")} />
       )}
-    </main>
+        </div>
+      </main>
+    </>
   );
 }

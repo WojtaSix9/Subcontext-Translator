@@ -1,4 +1,5 @@
 "use client";
+import { ArrowClockwise, ArrowRight, Stop, Translate } from "@phosphor-icons/react";
 import type { LoadedEpisode } from "@/lib/app/files";
 import { summarizeEpisode } from "@/lib/app/session";
 import type { EpisodeResult } from "@/lib/pipeline/episode";
@@ -34,28 +35,28 @@ export function ProgressStep({ episodes, results, live, running, fatal, onCancel
   const anyDone = rows.some((r) => r.s.ok > 0);
 
   return (
-    <div className="space-y-4">
-      <Section title="3. Postęp">
-        <div className="text-sm">Razem: {done} / {total} wpisów</div>
+    <div className="space-y-5">
+      <Section title="Tłumaczenie" icon={Translate} description={running ? "Trwa tłumaczenie. Możesz anulować w dowolnym momencie." : undefined}>
+        <div className="tnum text-sm font-medium">Razem: {done} / {total} wpisów</div>
         <Bar value={done} max={total} />
         <ul className="space-y-3">
           {rows.map(({ e, s, done: d }) => (
             <li key={e.id} className="space-y-1 text-sm">
               <div className="flex items-center gap-2">
                 <span className="min-w-0 flex-1 truncate">{e.fileName}</span>
-                <span className="text-neutral-500">{d} / {e.entries.length}</span>
-                {!running && !s.complete && <Button variant="secondary" onClick={() => onRetryEpisode(e.id)}>Ponów odcinek</Button>}
+                <span className="tnum text-ink-faint">{d} / {e.entries.length}</span>
+                {!running && !s.complete && <Button variant="secondary" icon={ArrowClockwise} onClick={() => onRetryEpisode(e.id)}>Ponów odcinek</Button>}
               </div>
               <Bar value={d} max={e.entries.length} />
               {!running && (s.failed > 0 || s.untranslated > 0 || s.pending > 0) && (
-                <div className="text-amber-800">
+                <div className="text-warn">
                   {s.failed > 0 && `${s.failed} wpisów nieudanych (zostaną w oryginale). `}
                   {s.untranslated > 0 && `${s.untranslated} wpisów bez tłumaczenia. `}
                   {s.pending > 0 && `${s.pending} niewykonanych.`}
                 </div>
               )}
               {results.get(e.id)?.failedBatches.map((b, i) => (
-                <div key={i} className="text-red-800">Paczka {b.from + 1}–{b.to + 1}: {b.message}</div>
+                <div key={i} className="text-bad">Paczka {b.from + 1}–{b.to + 1}: {b.message}</div>
               ))}
             </li>
           ))}
@@ -63,11 +64,11 @@ export function ProgressStep({ episodes, results, live, running, fatal, onCancel
         {fatal && <Notice tone="error">{fatal}</Notice>}
         <div className="flex flex-wrap gap-2">
           {running ? (
-            <Button variant="danger" onClick={onCancel}>Anuluj</Button>
+            <Button variant="danger" icon={Stop} onClick={onCancel}>Anuluj</Button>
           ) : (
             <>
-              {incomplete && <Button variant="secondary" onClick={onRetryAll}>Ponów / wznów nieukończone</Button>}
-              <Button disabled={!anyDone} onClick={onShowResult}>Pokaż wynik →</Button>
+              {incomplete && <Button variant="secondary" icon={ArrowClockwise} onClick={onRetryAll}>Ponów lub wznów nieukończone</Button>}
+              <Button disabled={!anyDone} iconRight={ArrowRight} onClick={onShowResult}>Pokaż wynik</Button>
             </>
           )}
         </div>
