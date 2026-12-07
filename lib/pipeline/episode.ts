@@ -1,7 +1,7 @@
 import type { Usage } from "../llm/provider";
 import type { SeriesContext } from "../llm/schemas";
 import type { SrtEntry } from "../srt";
-import { makeBatches, toModelEntries } from "./batch";
+import { DEFAULT_BUDGET, makeBudgetBatches, toModelEntries, type BatchBudget } from "./batch";
 import { translateWithRepair, type RepairOptions, type RepairStats, type TranslateFn } from "./repair";
 
 export type EntryStatus = "pending" | "ok" | "untranslated" | "failed";
@@ -53,7 +53,8 @@ export interface TranslateEpisodeOptions {
   targetLanguage: string;
   /** Zamrożony kontekst serii (glosariusz, streszczenia, wskazówki użytkownika). */
   context: SeriesContext;
-  batchSize: number;
+  /** Limity paczki (wpisy i znaki); domyślnie DEFAULT_BUDGET. */
+  budget?: Partial<BatchBudget>;
   contextBefore: number;
   contextAfter: number;
   repair?: Partial<RepairOptions>;
@@ -63,7 +64,7 @@ export interface TranslateEpisodeOptions {
   previous?: EpisodeResult;
 }
 
-export const EPISODE_DEFAULTS = { batchSize: 40, contextBefore: 5, contextAfter: 3 } as const;
+export const EPISODE_DEFAULTS = { contextBefore: 5, contextAfter: 3 } as const;
 
 export function emptyStats(): EpisodeStats {
   return { calls: 0, validationRetries: 0, splits: 0, backoffWaits: 0, usage: {}, notices: [] };
@@ -99,7 +100,7 @@ export async function translateEpisode(entries: SrtEntry[], o: TranslateEpisodeO
   let cancelled = false;
   let fatal: EpisodeResult["fatal"];
 
-  const batches = makeBatches(n, o.batchSize);
+  const batches = makeBudgetBatches(entries, { ...DEFAULT_BUDGET, ...o.budget });
   const isFinal = (s: EntryStatus) => s === "ok" || s === "untranslated";
   const done = () => results.filter((r) => isFinal(r.status)).length;
 

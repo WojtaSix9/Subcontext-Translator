@@ -29,7 +29,7 @@ export function translateUserPrompt(req: TranslateRequest): string {
   if (c.characters?.length) {
     parts.push(
       "CHARACTERS AND ADDRESS FORMS:\n" +
-        c.characters.map((x) => `- ${x.name}: ${x.notes}; address: ${x.address_forms}`).join("\n"),
+        c.characters.map((x) => `- ${x.name}: ${x.notes}${x.address_forms ? `; address: ${x.address_forms}` : ""}`).join("\n"),
     );
   }
   if (c.terms?.length) {

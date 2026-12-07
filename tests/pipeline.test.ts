@@ -47,7 +47,7 @@ describe("translateEpisode (okno kroczące)", () => {
       return echo(r);
     };
     const res = await translateEpisode(mk(10), {
-      translate: fn, targetLanguage: "Polish", context: {}, batchSize: 4, contextBefore: 5, contextAfter: 3, repair: noWait,
+      translate: fn, targetLanguage: "Polish", context: {}, budget: { maxEntries: 4 }, contextBefore: 5, contextAfter: 3, repair: noWait,
     });
     expect(calls.map((c) => c.ids)).toEqual([[0, 1, 2, 3], [4, 5, 6, 7], [8, 9]]);
     expect(calls[0]!.before).toEqual([]);
@@ -65,7 +65,7 @@ describe("translateEpisode (okno kroczące)", () => {
       if (failMiddle && r.entries[0]!.id === 4) throw new ProviderError("overloaded", "503");
       return echo(r);
     });
-    const opts = { translate: fn, targetLanguage: "Polish", context: {}, batchSize: 4, contextBefore: 5, contextAfter: 3 };
+    const opts = { translate: fn, targetLanguage: "Polish", context: {}, budget: { maxEntries: 4 }, contextBefore: 5, contextAfter: 3 };
     const first = await translateEpisode(mk(10), { ...opts, repair: { backoff: { maxAttempts: 2, sleep: async () => {}, random: () => 0 } } });
     expect(first.failedBatches).toEqual([{ from: 4, to: 8, kind: "overloaded", message: "503" }]);
     expect(first.entries.map((e) => e.status)).toEqual([
@@ -90,7 +90,7 @@ describe("translateEpisode (okno kroczące)", () => {
       return echo(r);
     };
     const res = await translateEpisode(mk(10), {
-      translate: fn, targetLanguage: "Polish", context: {}, batchSize: 4, contextBefore: 5, contextAfter: 3, repair: noWait, signal: ac.signal,
+      translate: fn, targetLanguage: "Polish", context: {}, budget: { maxEntries: 4 }, contextBefore: 5, contextAfter: 3, repair: noWait, signal: ac.signal,
     });
     expect(res.cancelled).toBe(true);
     expect(res.entries.map((e) => e.status)).toEqual([...Array(4).fill("ok"), ...Array(6).fill("pending")]);
@@ -102,7 +102,7 @@ describe("translateEpisode (okno kroczące)", () => {
       return echo(r);
     });
     const res = await translateEpisode(mk(12), {
-      translate: fn, targetLanguage: "Polish", context: {}, batchSize: 4, contextBefore: 5, contextAfter: 3, repair: noWait,
+      translate: fn, targetLanguage: "Polish", context: {}, budget: { maxEntries: 4 }, contextBefore: 5, contextAfter: 3, repair: noWait,
     });
     expect(fn).toHaveBeenCalledTimes(2);
     expect(res.fatal).toEqual({ kind: "quota-exhausted", message: "limit dzienny" });
@@ -114,7 +114,7 @@ describe("translateEpisode (okno kroczące)", () => {
   it("raportuje postęp", async () => {
     const seen: number[] = [];
     await translateEpisode(mk(6), {
-      translate: echo, targetLanguage: "Polish", context: {}, batchSize: 3, contextBefore: 5, contextAfter: 3, repair: noWait,
+      translate: echo, targetLanguage: "Polish", context: {}, budget: { maxEntries: 3 }, contextBefore: 5, contextAfter: 3, repair: noWait,
       onProgress: (p) => seen.push(p.doneEntries),
     });
     expect(seen).toEqual([3, 6]);
@@ -161,7 +161,7 @@ describe("translateSeason", () => {
     };
     const four = [...eps, { id: "S01E04", entries: mk(3, "D") }];
     const out = await translateSeason(four, {
-      translate: fn, targetLanguage: "Polish", user: {}, glossary, concurrency: 3, batchSize: 40, repair: noWait,
+      translate: fn, targetLanguage: "Polish", user: {}, glossary, concurrency: 3, budget: { maxEntries: 40 }, repair: noWait,
     });
     expect(peak).toBe(3);
     expect([...out.keys()].sort()).toEqual(["S01E01", "S01E02", "S01E03", "S01E04"]);
@@ -174,7 +174,7 @@ describe("translateSeason", () => {
     });
     const many = Array.from({ length: 6 }, (_, i) => ({ id: `E${i}`, entries: mk(100) }));
     const out = await translateSeason(many, {
-      translate: fn, targetLanguage: "Polish", user: {}, glossary, concurrency: 2, batchSize: 10, repair: noWait,
+      translate: fn, targetLanguage: "Polish", user: {}, glossary, concurrency: 2, budget: { maxEntries: 10 }, repair: noWait,
     });
     // Każdy z 2 równoległych odcinków zdążył wykonać najwyżej jedną paczkę; reszta nie startowała.
     expect(fn.mock.calls.length).toBeLessThanOrEqual(4);
@@ -185,7 +185,7 @@ describe("translateSeason", () => {
   it("only: ponawia wybrane odcinki", async () => {
     const fn = vi.fn(echo);
     const out = await translateSeason(eps, {
-      translate: fn, targetLanguage: "Polish", user: {}, glossary, concurrency: 2, batchSize: 40, repair: noWait, only: new Set(["S01E02"]),
+      translate: fn, targetLanguage: "Polish", user: {}, glossary, concurrency: 2, budget: { maxEntries: 40 }, repair: noWait, only: new Set(["S01E02"]),
     });
     expect([...out.keys()]).toEqual(["S01E02"]);
     expect(fn).toHaveBeenCalledTimes(1);
@@ -279,7 +279,7 @@ describe("glosariusz", () => {
 describe("assemble / raport", () => {
   it("składa z oryginalnych numerów i timecodów; 'pending' zostaje oryginałem", async () => {
     const src = mk(3);
-    const res = await translateEpisode(src, { translate: echo, targetLanguage: "Polish", context: {}, batchSize: 2, contextBefore: 5, contextAfter: 3, repair: noWait });
+    const res = await translateEpisode(src, { translate: echo, targetLanguage: "Polish", context: {}, budget: { maxEntries: 2 }, contextBefore: 5, contextAfter: 3, repair: noWait });
     res.entries[2] = { text: "", status: "pending" };
     const out = assembleEntries(src, res);
     expect(out.map((e) => [e.index, e.start, e.end])).toEqual(src.map((e) => [e.index, e.start, e.end]));

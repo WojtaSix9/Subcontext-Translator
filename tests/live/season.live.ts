@@ -11,7 +11,8 @@ import { decodeSrtBytes, parseSrt, serializeSrt } from "../../lib/srt";
 const dir = process.env.SUBCONTEXT_LIVE_DIR;
 const outDir = process.env.SUBCONTEXT_LIVE_OUT_DIR;
 const concurrency = Number(process.env.SUBCONTEXT_LIVE_CONCURRENCY ?? 3);
-const batchSize = Number(process.env.SUBCONTEXT_LIVE_BATCH ?? 40);
+const maxBatchEntries = Number(process.env.SUBCONTEXT_LIVE_BATCH ?? 200);
+const maxBatchChars = Number(process.env.SUBCONTEXT_LIVE_BATCH_CHARS ?? 16000);
 const maxEntries = Number(process.env.SUBCONTEXT_LIVE_ENTRIES ?? 100000);
 
 describe.skipIf(!dir)("sezon end-to-end: przebieg 0 + zamrożony glosariusz + równoległe odcinki", () => {
@@ -60,7 +61,7 @@ describe.skipIf(!dir)("sezon end-to-end: przebieg 0 + zamrożony glosariusz + r�
       user,
       glossary,
       concurrency,
-      batchSize,
+      budget: { maxEntries: maxBatchEntries, maxChars: maxBatchChars },
       onProgress: (id, p) => progress.set(id, p.doneEntries),
     });
     const tTranslate = (Date.now() - t1) / 1000;
@@ -84,7 +85,7 @@ describe.skipIf(!dir)("sezon end-to-end: przebieg 0 + zamrożony glosariusz + r�
     }
     console.log(
       JSON.stringify({
-        episodes: eps.length, entries: total, batchSize, concurrency,
+        episodes: eps.length, entries: total, maxBatchEntries, maxBatchChars, concurrency,
         glossary: { mode: g.mode, calls: g.calls, secs: tGlossary, terms: g.glossary.terms.length, characters: g.glossary.characters.length, tokens: g.usage },
         translate: { secs: tTranslate, calls, validationRetries: retries, splits, backoffWaits: waits, untranslated, failed, tokens: { inTok, outTok, thTok } },
         warnings: warn, notices: [...notices],

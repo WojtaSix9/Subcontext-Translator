@@ -1,5 +1,6 @@
 import type { Glossary, SeriesContext } from "../llm/schemas";
 import type { SrtEntry } from "../srt";
+import type { BatchBudget } from "./batch";
 import { EPISODE_DEFAULTS, translateEpisode, type EpisodeProgress, type EpisodeResult } from "./episode";
 import { runPool } from "./pool";
 import type { RepairOptions, TranslateFn } from "./repair";
@@ -24,7 +25,7 @@ export interface TranslateSeasonOptions {
   /** Zatwierdzony (zamrożony) glosariusz. */
   glossary: Readonly<Glossary>;
   concurrency: number;
-  batchSize: number;
+  budget?: Partial<BatchBudget>;
   repair?: Partial<RepairOptions>;
   signal?: AbortSignal;
   onProgress?: (episodeId: string, p: EpisodeProgress) => void;
@@ -79,7 +80,7 @@ export async function translateSeason(
       translate: o.translate,
       targetLanguage: o.targetLanguage,
       context: contextFor(i, episodes, o.user, o.glossary),
-      batchSize: o.batchSize,
+      budget: o.budget,
       contextBefore: EPISODE_DEFAULTS.contextBefore,
       contextAfter: EPISODE_DEFAULTS.contextAfter,
       repair: o.repair,
