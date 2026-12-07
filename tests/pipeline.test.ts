@@ -96,6 +96,21 @@ describe("translateEpisode (okno kroczące)", () => {
     expect(res.entries.map((e) => e.status)).toEqual([...Array(4).fill("ok"), ...Array(6).fill("pending")]);
   });
 
+  it("błąd krytyczny (limit dzienny) zatrzymuje odcinek bez wywoływania kolejnych paczek", async () => {
+    const fn = vi.fn<TranslateFn>(async (r) => {
+      if (r.entries[0]!.id === 4) throw new ProviderError("quota-exhausted", "limit dzienny");
+      return echo(r);
+    });
+    const res = await translateEpisode(mk(12), {
+      translate: fn, targetLanguage: "Polish", context: {}, batchSize: 4, contextBefore: 5, contextAfter: 3, repair: noWait,
+    });
+    expect(fn).toHaveBeenCalledTimes(2);
+    expect(res.fatal).toEqual({ kind: "quota-exhausted", message: "limit dzienny" });
+    expect(res.entries.map((e) => e.status)).toEqual([
+      ...Array(4).fill("ok"), ...Array(4).fill("failed"), ...Array(4).fill("pending"),
+    ]);
+  });
+
   it("raportuje postęp", async () => {
     const seen: number[] = [];
     await translateEpisode(mk(6), {
@@ -151,6 +166,20 @@ describe("translateSeason", () => {
     expect(peak).toBe(3);
     expect([...out.keys()].sort()).toEqual(["S01E01", "S01E02", "S01E03", "S01E04"]);
     expect(out.get("S01E03")!.entries.map((e) => e.text)).toEqual(["PL C0", "PL C1", "PL C2"]);
+  });
+
+  it("błąd krytyczny w jednym odcinku zatrzymuje cały sezon", async () => {
+    const fn = vi.fn<TranslateFn>(async () => {
+      throw new ProviderError("quota-exhausted", "limit dzienny");
+    });
+    const many = Array.from({ length: 6 }, (_, i) => ({ id: `E${i}`, entries: mk(100) }));
+    const out = await translateSeason(many, {
+      translate: fn, targetLanguage: "Polish", user: {}, glossary, concurrency: 2, batchSize: 10, repair: noWait,
+    });
+    // Każdy z 2 równoległych odcinków zdążył wykonać najwyżej jedną paczkę; reszta nie startowała.
+    expect(fn.mock.calls.length).toBeLessThanOrEqual(4);
+    expect([...out.values()].some((r) => r.fatal)).toBe(true);
+    expect(out.size).toBeLessThan(6 + 1);
   });
 
   it("only: ponawia wybrane odcinki", async () => {

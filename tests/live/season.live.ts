@@ -43,7 +43,19 @@ describe.skipIf(!dir)("sezon end-to-end: przebieg 0 + zamro≈ºony glosariusz + r√
     const t1 = Date.now();
     const progress = new Map<string, number>();
     const results = await translateSeason(eps, {
-      translate: (r) => provider.translateBatch(r),
+      translate: async (r) => {
+        const t = Date.now();
+        const tag = `ids ${r.entries[0]!.id}-${r.entries.at(-1)!.id}${r.retryHint ? " retry" : ""}`;
+        try {
+          const res = await provider.translateBatch(r);
+          if (process.env.SUBCONTEXT_LIVE_TRACE) console.log(`[call] ${tag} ok ${((Date.now() - t) / 1000).toFixed(1)}s model=${res.model}`);
+          return res;
+        } catch (e) {
+          const x = e as { kind?: string; status?: number; retryAfterMs?: number };
+          console.log(`[call] ${tag} ERR ${x.kind} status=${x.status} retryAfter=${x.retryAfterMs} ${((Date.now() - t) / 1000).toFixed(1)}s`);
+          throw e;
+        }
+      },
       targetLanguage: "Polish",
       user,
       glossary,

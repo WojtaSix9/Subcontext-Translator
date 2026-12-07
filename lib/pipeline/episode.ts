@@ -28,7 +28,12 @@ export interface EpisodeStats {
   notices: string[];
 }
 
+/** Błędy, po których dalsze wywołania nie mają sensu (np. wyczerpany dzienny limit). */
+export const FATAL_KINDS = new Set(["quota-exhausted"]);
+
 export interface EpisodeResult {
+  /** Ustawione, gdy odcinek przerwano z powodu błędu krytycznego; reszta paczek zostaje `pending`. */
+  fatal?: { kind: string; message: string };
   /** Wyniki po pozycjach wpisów (0..n-1). */
   entries: ResultEntry[];
   failedBatches: FailedBatch[];
@@ -92,6 +97,7 @@ export async function translateEpisode(entries: SrtEntry[], o: TranslateEpisodeO
   let stats = o.previous ? { ...o.previous.stats } : emptyStats();
   const failedBatches: FailedBatch[] = [];
   let cancelled = false;
+  let fatal: EpisodeResult["fatal"];
 
   const batches = makeBatches(n, o.batchSize);
   const isFinal = (s: EntryStatus) => s === "ok" || s === "untranslated";
@@ -137,9 +143,14 @@ export async function translateEpisode(entries: SrtEntry[], o: TranslateEpisodeO
       for (let i = slice.from; i < slice.to; i++) {
         results[i] = { text: sourceOf(entries[i]!), status: "failed", reason: err.message };
       }
+      if (err.kind && FATAL_KINDS.has(err.kind)) {
+        fatal = { kind: err.kind, message: err.message ?? "" };
+        o.onProgress?.({ doneEntries: done(), totalEntries: n, batchIndex: b, totalBatches: batches.length });
+        break;
+      }
     }
     o.onProgress?.({ doneEntries: done(), totalEntries: n, batchIndex: b, totalBatches: batches.length });
   }
 
-  return { entries: results, failedBatches, cancelled, stats };
+  return { entries: results, failedBatches, cancelled, stats, ...(fatal ? { fatal } : {}) };
 }

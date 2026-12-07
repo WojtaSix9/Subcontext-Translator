@@ -1,6 +1,7 @@
 export type ProviderErrorKind =
   | "model-not-found"
   | "rate-limit"
+  | "quota-exhausted"
   | "overloaded"
   | "timeout"
   | "bad-response"

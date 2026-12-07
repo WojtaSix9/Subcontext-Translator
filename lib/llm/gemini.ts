@@ -16,8 +16,10 @@ import {
   type TranslateRequest,
 } from "./schemas";
 
-/** Przy tych błędach próbujemy modelu zapasowego. 429 nie: limit jest per projekt, pomaga backoff. */
-const FALLBACK_KINDS = new Set<ProviderErrorKind>(["model-not-found", "overloaded", "timeout"]);
+/** Przy tych błędach próbujemy modelu zapasowego. Chwilowe 429 nie (pomaga backoff), ale dzienny limit jest per model, więc zapasowy może jeszcze działać. */
+const FALLBACK_KINDS = new Set<ProviderErrorKind>(["model-not-found", "overloaded", "timeout", "quota-exhausted"]);
+
+const QUOTA_WAIT_LIMIT_MS = 120_000;
 
 const GLOSSARY_OVERRIDES: Partial<ModelSettings> = { maxOutputTokens: 32768, requestTimeoutMs: 180_000 };
 
@@ -116,7 +118,19 @@ export function toProviderError(e: unknown): ProviderError {
   if (e instanceof ApiError) {
     const status = e.status;
     if (status === 404) return new ProviderError("model-not-found", e.message, undefined, status);
-    if (status === 429) return new ProviderError("rate-limit", e.message, parseRetryDelayMs(e.message), status);
+    if (status === 429) {
+      const delay = parseRetryDelayMs(e.message);
+      // Dzienny limit (np. darmowy plan) lub zalecane czekanie > 2 min: ponawianie nie ma sensu.
+      if (/PerDay/i.test(e.message) || (delay !== undefined && delay > QUOTA_WAIT_LIMIT_MS)) {
+        return new ProviderError(
+          "quota-exhausted",
+          "Wyczerpany dzienny limit zapytań do API Gemini dla tego modelu (np. darmowy plan). Włącz płatny plan lub poczekaj na reset limitu.",
+          delay,
+          status,
+        );
+      }
+      return new ProviderError("rate-limit", e.message, delay, status);
+    }
     if (status === 500 || status === 503 || status === 504)
       return new ProviderError("overloaded", e.message, undefined, status);
     return new ProviderError("other", e.message, undefined, status);

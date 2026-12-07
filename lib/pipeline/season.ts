@@ -67,6 +67,12 @@ export async function translateSeason(
   o: TranslateSeasonOptions,
 ): Promise<Map<string, EpisodeResult>> {
   const out = new Map<string, EpisodeResult>();
+  // Błąd krytyczny w jednym odcinku (np. limit dzienny) zatrzymuje pozostałe po bieżącej paczce.
+  const stop = new AbortController();
+  if (o.signal) {
+    if (o.signal.aborted) stop.abort();
+    else o.signal.addEventListener("abort", () => stop.abort(), { once: true });
+  }
   const targets = episodes.map((e, i) => ({ e, i })).filter(({ e }) => !o.only || o.only.has(e.id));
   await runPool(targets, o.concurrency, async ({ e, i }) => {
     const result = await translateEpisode(e.entries, {
@@ -77,11 +83,12 @@ export async function translateSeason(
       contextBefore: EPISODE_DEFAULTS.contextBefore,
       contextAfter: EPISODE_DEFAULTS.contextAfter,
       repair: o.repair,
-      signal: o.signal,
+      signal: stop.signal,
       onProgress: (p) => o.onProgress?.(e.id, p),
       previous: o.previous?.get(e.id),
     });
     out.set(e.id, result);
+    if (result.fatal) stop.abort();
   });
   return out;
 }

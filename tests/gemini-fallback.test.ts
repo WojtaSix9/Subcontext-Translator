@@ -59,4 +59,33 @@ describe("GeminiProvider fallback", () => {
   it("toProviderError rozpoznaje timeout", () => {
     expect(toProviderError(new Error("request timed out")).kind).toBe("timeout");
   });
+
+  const dailyMsg = JSON.stringify({
+    error: {
+      code: 429,
+      message: "Quota exceeded ... Please retry in 21h46m21.6s.",
+      details: [{ violations: [{ quotaId: "GenerateRequestsPerDayPerProjectPerModel-FreeTier" }] }, { retryDelay: "78381s" }],
+    },
+  });
+
+  it("dzienny limit 429 -> quota-exhausted (nieretryowalny), czytelny komunikat", () => {
+    const e = toProviderError(new ApiError({ message: dailyMsg, status: 429 }));
+    expect(e.kind).toBe("quota-exhausted");
+    expect(e.message).toMatch(/dzienny limit/i);
+  });
+
+  it("bardzo długie zalecane czekanie też oznacza wyczerpany limit", () => {
+    const e = toProviderError(new ApiError({ message: '{"retryDelay": "600s"}', status: 429 }));
+    expect(e.kind).toBe("quota-exhausted");
+    expect(toProviderError(new ApiError({ message: '{"retryDelay": "30s"}', status: 429 })).kind).toBe("rate-limit");
+  });
+
+  it("limit dzienny na głównym modelu -> model zapasowy (limit jest per model)", async () => {
+    const gen = vi.fn(async ({ model }: { model: string }) => {
+      if (model === "primary") throw new ApiError({ message: dailyMsg, status: 429 });
+      return okResponse;
+    });
+    const res = await providerWith(gen, "backup").translateBatch(req);
+    expect(res.model).toBe("backup");
+  });
 });

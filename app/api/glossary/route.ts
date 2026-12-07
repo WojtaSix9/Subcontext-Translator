@@ -23,9 +23,9 @@ export async function POST(req: Request) {
     if (e instanceof ProviderError) {
       console.error(`[glossary] ${e.kind} status=${e.status ?? "-"}`);
       const status =
-        e.kind === "rate-limit" ? 429 : e.kind === "overloaded" ? 503 : e.kind === "timeout" ? 504 : 502;
+        e.kind === "rate-limit" || e.kind === "quota-exhausted" ? 429 : e.kind === "overloaded" ? 503 : e.kind === "timeout" ? 504 : 502;
       const headers: Record<string, string> = {};
-      if (e.retryAfterMs) headers["Retry-After"] = String(Math.ceil(e.retryAfterMs / 1000));
+      if (e.retryAfterMs && e.kind !== "quota-exhausted") headers["Retry-After"] = String(Math.ceil(e.retryAfterMs / 1000));
       return NextResponse.json({ error: e.message, kind: e.kind, retryAfterMs: e.retryAfterMs }, { status, headers });
     }
     console.error("[glossary] unexpected error");
