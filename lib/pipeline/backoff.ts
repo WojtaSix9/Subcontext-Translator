@@ -8,8 +8,9 @@ export interface BackoffOptions {
 }
 
 export const DEFAULT_BACKOFF: BackoffOptions = {
-  // Czekanie łącznie ok. 1 min (2+4+8+16+30 s): przeciążenia modelu (503) potrafią trwać dłużej niż 15 s.
-  maxAttempts: 6,
+  // Czekanie łącznie ok. 2,5 min (2+4+8+16+30+30+30 s): przeciążenia modelu (503) potrafią trwać długo,
+  // a model zapasowy nie jest przy 503 używany (darmowy plan ma tam mały dzienny limit).
+  maxAttempts: 8,
   baseDelayMs: 2000,
   maxDelayMs: 30_000,
   sleep: (ms) => new Promise((r) => setTimeout(r, ms)),

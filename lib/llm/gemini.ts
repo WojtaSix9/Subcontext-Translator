@@ -16,8 +16,12 @@ import {
   type TranslateRequest,
 } from "./schemas";
 
-/** Przy tych błędach próbujemy modelu zapasowego. Chwilowe 429 nie (pomaga backoff), ale dzienny limit jest per model, więc zapasowy może jeszcze działać. */
-const FALLBACK_KINDS = new Set<ProviderErrorKind>(["model-not-found", "overloaded", "timeout", "quota-exhausted"]);
+/**
+ * Przy tych błędach próbujemy modelu zapasowego. Chwilowe 429 i 503 nie: pomaga ponawianie
+ * (backoff po stronie klienta) do modelu głównego. Zapasowy model ma często mały dzienny limit
+ * na darmowym planie, więc nie wolno go spalać przy każdym przejściowym 503.
+ */
+const FALLBACK_KINDS = new Set<ProviderErrorKind>(["model-not-found", "timeout", "quota-exhausted"]);
 
 const QUOTA_WAIT_LIMIT_MS = 120_000;
 

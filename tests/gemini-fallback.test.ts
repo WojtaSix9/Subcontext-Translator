@@ -21,7 +21,7 @@ function providerWith(generate: (args: { model: string }) => Promise<unknown>, f
 }
 
 describe("GeminiProvider fallback", () => {
-  it.each([404, 503])("status %i na głównym modelu -> model zapasowy + komunikat", async (status) => {
+  it.each([404])("status %i na głównym modelu -> model zapasowy + komunikat", async (status) => {
     const gen = vi.fn(async ({ model }: { model: string }) => {
       if (model === "primary") throw new ApiError({ message: "boom", status });
       return okResponse;
@@ -91,11 +91,19 @@ describe("GeminiProvider fallback", () => {
 
   it("gdy zawiodą oba modele, błąd zawiera informację o obu", async () => {
     const gen = async ({ model }: { model: string }) => {
-      throw new ApiError({ message: model === "primary" ? "overloaded" : dailyMsg, status: model === "primary" ? 503 : 429 });
+      throw new ApiError({ message: dailyMsg, status: 429 });
     };
     await expect(providerWith(gen, "backup").translateBatch(req)).rejects.toMatchObject({
       kind: "quota-exhausted",
-      message: expect.stringContaining("[model główny primary: overloaded]"),
+      message: expect.stringContaining("[model główny primary: quota-exhausted]"),
     });
+  });
+
+  it("503 na głównym modelu NIE zużywa modelu zapasowego (ponawia klient)", async () => {
+    const gen = vi.fn(async () => {
+      throw new ApiError({ message: "high demand", status: 503 });
+    });
+    await expect(providerWith(gen, "backup").translateBatch(req)).rejects.toMatchObject({ kind: "overloaded" });
+    expect(gen).toHaveBeenCalledTimes(1);
   });
 });
