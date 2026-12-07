@@ -302,10 +302,10 @@ describe("adapter HTTP", () => {
 
   it("zwraca wynik 200 i wysyła hasło", async () => {
     const f = vi.fn(async () => json({ entries: [{ id: 0, text: "Cześć" }], usage: {}, model: "m" }));
-    const r = await createHttpTranslate({ fetchImpl: f as never, password: "pw" })(req);
+    const r = await createHttpTranslate({ fetchImpl: f as never, apiKey: "pw" })(req);
     expect(r.entries[0]!.text).toBe("Cześć");
     const init = (f.mock.calls[0] as unknown as [string, RequestInit])[1];
-    expect((init.headers as Record<string, string>)["x-access-password"]).toBe("pw");
+    expect((init.headers as Record<string, string>)["x-gemini-key"]).toBe("pw");
   });
 
   it("429 z Retry-After -> ProviderError(rate-limit) z opóźnieniem", async () => {

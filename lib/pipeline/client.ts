@@ -5,8 +5,8 @@ import type { TranslateFn } from "./repair";
 
 export interface HttpClientOptions {
   baseUrl?: string;
-  /** Hasło dostępu (nagłówek `x-access-password`), jeśli wdrożenie je wymaga. */
-  password?: string;
+  /** Klucz API Gemini podany przez użytkownika (nagłówek `x-gemini-key`); nigdzie go nie zapisujemy. */
+  apiKey?: string;
   fetchImpl?: typeof fetch;
   signal?: AbortSignal;
 }
@@ -24,7 +24,7 @@ async function post<T>(path: string, body: unknown, o: HttpClientOptions): Promi
   try {
     res = await f(`${o.baseUrl ?? ""}${path}`, {
       method: "POST",
-      headers: { "content-type": "application/json", ...(o.password ? { "x-access-password": o.password } : {}) },
+      headers: { "content-type": "application/json", ...(o.apiKey ? { "x-gemini-key": o.apiKey } : {}) },
       body: JSON.stringify(body),
       signal: o.signal,
     });

@@ -22,7 +22,7 @@ describe.skipIf(!dir)("sezon end-to-end: przebieg 0 + zamro≈ºony glosariusz + r√
       id: name.replace(/\.srt$/i, ""),
       entries: parseSrt(decodeSrtBytes(readFileSync(path.join(dir!, name))).text).entries.slice(0, maxEntries),
     }));
-    const provider = createProvider();
+    const provider = createProvider(process.env.GEMINI_API_KEY ?? "");
     const user = { title: "Pennyworth", tone: "brytyjski czarny humor, sci-fi noir, lata 60.", defaultAddressForm: "ty" };
 
     // Przebieg 0

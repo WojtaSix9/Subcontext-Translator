@@ -6,6 +6,8 @@ import { TranslateRequestSchema } from "@/lib/llm/schemas";
 export const maxDuration = 60;
 
 export async function POST(req: Request) {
+  const apiKey = req.headers.get("x-gemini-key")?.trim();
+  if (!apiKey) return NextResponse.json({ error: "Podaj klucz API Gemini.", kind: "other" }, { status: 401 });
   let body: unknown;
   try {
     body = await req.json();
@@ -17,7 +19,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Nieprawidłowe żądanie.", issues: parsed.error.issues }, { status: 400 });
   }
   try {
-    const result = await createProvider().translateBatch(parsed.data);
+    const result = await createProvider(apiKey).translateBatch(parsed.data);
     return NextResponse.json(result);
   } catch (e) {
     if (e instanceof ProviderError) {

@@ -15,7 +15,7 @@ describe.skipIf(!file)("paczki end-to-end z walidacją i naprawą (prawdziwy mod
   it("zachowuje numery i timecody, zwraca statystyki", async () => {
     const { entries } = parseSrt(decodeSrtBytes(readFileSync(file!)).text);
     const subset = entries.slice(0, limit);
-    const provider = createProvider();
+    const provider = createProvider(process.env.GEMINI_API_KEY ?? "");
     const translatedText = new Map<number, string>();
     const untranslated: number[] = [];
     let calls = 0, retries = 0, splits = 0, waits = 0;

@@ -39,11 +39,15 @@ export function settingsFor(model: string): ModelSettings {
   return o ? { ...DEFAULTS, ...o.settings } : { ...DEFAULTS };
 }
 
-export function loadLlmConfig(env: Record<string, string | undefined> = process.env): LlmConfig {
-  const apiKey = env.GEMINI_API_KEY?.trim();
+/**
+ * Klucz API NIE pochodzi ze środowiska serwera: podaje go użytkownik w UI i przychodzi
+ * w nagłówku każdego żądania. Z env czytamy tylko ID modeli.
+ */
+export function loadLlmConfig(apiKey: string, env: Record<string, string | undefined> = process.env): LlmConfig {
+  const key = apiKey?.trim();
   const model = env.GEMINI_MODEL?.trim();
-  if (!apiKey) throw new Error("Brak GEMINI_API_KEY w zmiennych środowiskowych.");
+  if (!key) throw new Error("Brak klucza API.");
   if (!model) throw new Error("Brak GEMINI_MODEL w zmiennych środowiskowych.");
   const fallbackModel = env.GEMINI_MODEL_FALLBACK?.trim() || undefined;
-  return { apiKey, model, fallbackModel };
+  return { apiKey: key, model, fallbackModel };
 }
