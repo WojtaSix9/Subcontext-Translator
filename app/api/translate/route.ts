@@ -1,0 +1,32 @@
+import { NextResponse } from "next/server";
+import { createProvider, ProviderError } from "@/lib/llm";
+import { TranslateRequestSchema } from "@/lib/llm/schemas";
+
+// Limit czasu funkcji do zweryfikowania przy wyborze hostingu (kamień 7).
+export const maxDuration = 60;
+
+export async function POST(req: Request) {
+  let body: unknown;
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: "Nieprawidłowy JSON." }, { status: 400 });
+  }
+  const parsed = TranslateRequestSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json({ error: "Nieprawidłowe żądanie.", issues: parsed.error.issues }, { status: 400 });
+  }
+  try {
+    const result = await createProvider().translateBatch(parsed.data);
+    return NextResponse.json(result);
+  } catch (e) {
+    if (e instanceof ProviderError) {
+      // Nie logujemy treści napisów, tylko rodzaj błędu.
+      console.error(`[translate] ${e.kind} status=${e.status ?? "-"}`);
+      const status = e.kind === "rate-limit" ? 429 : e.kind === "model-not-found" ? 502 : 502;
+      return NextResponse.json({ error: e.message, kind: e.kind, retryAfterMs: e.retryAfterMs }, { status });
+    }
+    console.error("[translate] unexpected error");
+    return NextResponse.json({ error: "Błąd serwera." }, { status: 500 });
+  }
+}

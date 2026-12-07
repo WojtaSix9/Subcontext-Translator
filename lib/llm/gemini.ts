@@ -1,0 +1,110 @@
+import { ApiError, GoogleGenAI } from "@google/genai";
+import { settingsFor, type LlmConfig } from "./config";
+import { ProviderError } from "./errors";
+import { translateSystemPrompt, translateUserPrompt } from "./prompts";
+import type {
+  ExtractGlossaryInput,
+  ExtractGlossaryResult,
+  TranslateBatchResult,
+  TranslateProvider,
+  Usage,
+} from "./provider";
+import {
+  TranslateResponseSchema,
+  toResponseJsonSchema,
+  type TranslateRequest,
+} from "./schemas";
+
+/** Jedyny plik, który zna SDK Gemini. */
+export class GeminiProvider implements TranslateProvider {
+  private ai: GoogleGenAI;
+
+  constructor(private config: LlmConfig) {
+    this.ai = new GoogleGenAI({ apiKey: config.apiKey });
+  }
+
+  async translateBatch(input: TranslateRequest): Promise<TranslateBatchResult> {
+    const system = translateSystemPrompt(input.targetLanguage);
+    const user = translateUserPrompt(input);
+    const schema = toResponseJsonSchema(TranslateResponseSchema);
+
+    const { text, usage, model, notice } = await this.generate(system, user, schema);
+    let parsed;
+    try {
+      parsed = TranslateResponseSchema.parse(JSON.parse(text));
+    } catch {
+      throw new ProviderError("bad-response", "Model zwrócił JSON niezgodny ze schematem.");
+    }
+    return { entries: parsed.entries, usage, model, notice };
+  }
+
+  async extractGlossary(_input: ExtractGlossaryInput): Promise<ExtractGlossaryResult> {
+    throw new Error("extractGlossary: kamień milowy 4.");
+  }
+
+  /** Wywołanie z automatycznym przejściem na model zapasowy przy "model not found". */
+  private async generate(system: string, user: string, schema: Record<string, unknown>) {
+    try {
+      return { ...(await this.call(this.config.model, system, user, schema)), notice: undefined as string | undefined };
+    } catch (e) {
+      const err = toProviderError(e);
+      if (err.kind === "model-not-found" && this.config.fallbackModel) {
+        console.warn(`[llm] Model ${this.config.model} niedostępny (404), używam ${this.config.fallbackModel}.`);
+        const r = await this.call(this.config.fallbackModel, system, user, schema).catch((e2) => {
+          throw toProviderError(e2);
+        });
+        return {
+          ...r,
+          notice: `Model ${this.config.model} jest niedostępny, użyto modelu zapasowego ${this.config.fallbackModel}.`,
+        };
+      }
+      throw err;
+    }
+  }
+
+  private async call(model: string, system: string, user: string, schema: Record<string, unknown>) {
+    const s = settingsFor(model);
+    let res;
+    try {
+      res = await this.ai.models.generateContent({
+        model,
+        contents: [{ role: "user", parts: [{ text: user }] }],
+        config: {
+          systemInstruction: system,
+          temperature: s.temperature,
+          maxOutputTokens: s.maxOutputTokens,
+          responseMimeType: "application/json",
+          responseJsonSchema: schema,
+          thinkingConfig: { thinkingLevel: s.thinkingLevel as never },
+          httpOptions: { timeout: s.requestTimeoutMs },
+        },
+      });
+    } catch (e) {
+      throw toProviderError(e);
+    }
+    const text = res.text;
+    if (!text) throw new ProviderError("bad-response", "Pusta odpowiedź modelu.");
+    const u = res.usageMetadata;
+    const usage: Usage = {
+      inputTokens: u?.promptTokenCount,
+      outputTokens: u?.candidatesTokenCount,
+      thoughtTokens: u?.thoughtsTokenCount,
+    };
+    return { text, usage, model };
+  }
+}
+
+export function toProviderError(e: unknown): ProviderError {
+  if (e instanceof ProviderError) return e;
+  if (e instanceof ApiError) {
+    const status = e.status;
+    if (status === 404) return new ProviderError("model-not-found", e.message, undefined, status);
+    if (status === 429) return new ProviderError("rate-limit", e.message, undefined, status);
+    if (status === 500 || status === 503 || status === 504)
+      return new ProviderError("overloaded", e.message, undefined, status);
+    return new ProviderError("other", e.message, undefined, status);
+  }
+  const msg = e instanceof Error ? e.message : String(e);
+  if (/timeout|timed out|abort/i.test(msg)) return new ProviderError("timeout", msg);
+  return new ProviderError("other", msg);
+}
