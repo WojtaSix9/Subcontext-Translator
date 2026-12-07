@@ -1,7 +1,6 @@
 import type { Glossary } from "../llm/schemas";
 import type { EpisodeResult } from "../pipeline/episode";
 import type { LoadedEpisode } from "./files";
-import type { GlossaryDraft, GlossaryMode } from "./session";
 
 /** Zapis postępu w przeglądarce (IndexedDB). Klucz API NIGDY nie trafia do zapisu. */
 export const SESSION_VERSION = 1;
@@ -19,12 +18,10 @@ export interface SavedSession {
   savedAt: number;
   episodes: LoadedEpisode[];
   context: SavedContext;
-  mode: GlossaryMode;
   manualText: string;
   concurrency: number;
   autoWrap: boolean;
   glossary: Glossary | null;
-  draft: GlossaryDraft | null;
   results: [string, EpisodeResult][];
 }
 

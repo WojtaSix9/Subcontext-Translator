@@ -1,7 +1,6 @@
 "use client";
 import {
   ArrowDown,
-  ArrowRight,
   ArrowUp,
   CaretDown,
   BookOpenText,
@@ -15,7 +14,6 @@ import {
 } from "@phosphor-icons/react";
 import { useRef, useState } from "react";
 import type { LoadedEpisode } from "@/lib/app/files";
-import type { GlossaryMode } from "@/lib/app/session";
 import type { CallEstimate } from "@/lib/pipeline/estimate";
 import { Button, Field, Notice, Section, inputClass } from "./ui";
 
@@ -37,8 +35,6 @@ interface Props {
   onContext: (c: ContextForm) => void;
   apiKey: string;
   onApiKey: (k: string) => void;
-  mode: GlossaryMode;
-  onMode: (m: GlossaryMode) => void;
   manualText: string;
   onManualText: (t: string) => void;
   autoWrap: boolean;
@@ -46,9 +42,9 @@ interface Props {
   concurrency: number;
   onConcurrency: (n: number) => void;
   estimate: CallEstimate;
-  busy: boolean;
   error: string | null;
-  onNext: () => void;
+  /** Linie własnych pozycji, których nie rozpoznano (podgląd na żywo). */
+  ignored: string[];
   onStartNow: () => void;
 }
 
@@ -57,7 +53,7 @@ export function UploadStep(p: Props) {
   const [over, setOver] = useState(false);
   const usable = p.episodes.filter((e) => !e.error);
   const set = (patch: Partial<ContextForm>) => p.onContext({ ...p.context, ...patch });
-  const ready = usable.length > 0 && p.apiKey.trim().length > 0 && !p.busy;
+  const ready = usable.length > 0 && p.apiKey.trim().length > 0;
 
   return (
     <div className="space-y-5">
@@ -163,31 +159,16 @@ export function UploadStep(p: Props) {
           Zostaw nazwy własne bez tłumaczenia
         </label>
       </Section>
-          <Section title="Glosariusz" icon={BookOpenText} description="Wspólne nazwy, postacie i streszczenia odcinków. Opcjonalnie.">
-        <div className="grid gap-2 sm:grid-cols-2">
-          {(
-            [
-              ["auto", "Wyciągnij automatycznie", "Jedno dodatkowe zapytanie do modelu. Własne pozycje poniżej mają pierwszeństwo."],
-              ["manual", "Tylko mój glosariusz", "Bez zapytania do modelu, mniej zapytań (dobre na darmowym planie)."],
-            ] as const
-          ).map(([id, title, text]) => (
-            <label
-              key={id}
-              className={`flex cursor-pointer items-start gap-2.5 rounded-xl border p-3 text-sm ${
-                p.mode === id ? "border-brand bg-brand-soft" : "border-line hover:bg-mist"
-              }`}
-            >
-              <input type="radio" name="glossary-mode" checked={p.mode === id} onChange={() => p.onMode(id)} className="mt-1 accent-brand" />
-              <span>
-                <b className="font-medium">{title}</b>
-                <span className="mt-0.5 block text-ink-soft">{text}</span>
-              </span>
-            </label>
-          ))}
-        </div>
-        <Field label="Własne pozycje" hint="po jednej w linii: „Raven = Kruk | uwaga” albo „Alfie: opis postaci”">
+          <Section title="Własne pozycje" icon={BookOpenText} description="Opcjonalnie: terminy i postacie, które mają być tłumaczone zawsze tak samo.">
+        <Field label="Pozycje" hint="po jednej w linii: „Raven = Kruk | uwaga” albo „Alfie: opis postaci”">
           <textarea className={`${inputClass} font-mono text-[13px]`} rows={4} value={p.manualText} onChange={(e) => p.onManualText(e.target.value)} />
         </Field>
+        {p.ignored.length > 0 && (
+          <Notice tone="warn">
+            Nie rozpoznałem {p.ignored.length} linii i je pominę: {p.ignored.slice(0, 3).map((l) => `„${l}”`).join(", ")}
+            {p.ignored.length > 3 ? "…" : ""}
+          </Notice>
+        )}
       </Section>
           <Section title="Łamanie linii" icon={TextAlignLeft}>
         <label className="flex items-start gap-2.5 text-sm">
@@ -205,19 +186,15 @@ export function UploadStep(p: Props) {
 
       {usable.length > 0 && (
         <Notice>
-          Szacunkowo {p.estimate.total} zapytań do API ({p.estimate.translate} tłumaczenie
-          {p.estimate.glossary > 0 ? `, ${p.estimate.glossary} glosariusz` : ""}), plus ewentualne ponowienia. Zużycie tokenów pokażę po zakończeniu.
+          Liczba zapytań do API: około {p.estimate.total}, plus ewentualne ponowienia. Zużycie tokenów pokażę po zakończeniu.
         </Notice>
       )}
       {p.error && <Notice tone="error">{p.error}</Notice>}
       <div className="flex flex-wrap items-center gap-3">
         <Button disabled={!ready} onClick={p.onStartNow} icon={Lightning}>
-          {p.busy ? "Przygotowuję…" : "Tłumacz od razu"}
+          Tłumacz
         </Button>
-        <Button variant="secondary" disabled={!ready} onClick={p.onNext} iconRight={ArrowRight}>
-          Najpierw sprawdź glosariusz
-        </Button>
-        {!ready && !p.busy && <span className="text-sm text-ink-faint">Dodaj plik .srt i klucz API.</span>}
+        {!ready && <span className="text-sm text-ink-faint">Dodaj plik .srt i klucz API.</span>}
       </div>
     </div>
   );

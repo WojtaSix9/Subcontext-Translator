@@ -1,7 +1,7 @@
 import JSZip from "jszip";
 import { describe, expect, it } from "vitest";
 import { loadEpisodes, moveItem, outputFileName, sortEpisodes } from "../lib/app/files";
-import { draftGlossary, incompleteEpisodeIds, previewRows, summarizeEpisode, userContextWithOptions } from "../lib/app/session";
+import { buildUserGlossary, incompleteEpisodeIds, previewRows, summarizeEpisode, userContextWithOptions } from "../lib/app/session";
 import { buildZip } from "../lib/app/zip";
 import type { EpisodeResult } from "../lib/pipeline/episode";
 import { emptyStats } from "../lib/pipeline/episode";
@@ -48,36 +48,17 @@ describe("zip", () => {
 
 describe("sesja", () => {
   const eps = loadEpisodes([{ name: "S01E01.srt", bytes: enc(srt(2)) }]);
-  it("ręczny glosariusz nie wywołuje modelu i dodaje wiersze streszczeń", async () => {
-    const d = await draftGlossary({
-      episodes: eps,
-      user: {},
-      mode: "manual",
-      manualText: "Raven = Kruk | nie odmieniać\nAlfie: mężczyzna\nśmieci",
-      extract: async () => {
-        throw new Error("nie powinno być wywołane");
-      },
-    });
-    expect(d.calls).toBe(0);
+  it("glosariusz z własnych pozycji: terminy, postacie, wiersze streszczeń i pominięte linie", () => {
+    const d = buildUserGlossary(eps, "Raven = Kruk | nie odmieniać\nAlfie: mężczyzna\nśmieci");
     expect(d.glossary.terms).toEqual([{ source: "Raven", target: "Kruk", note: "nie odmieniać" }]);
     expect(d.glossary.characters[0]!.name).toBe("Alfie");
     expect(d.ignored).toEqual(["śmieci"]);
     expect(d.glossary.episode_summaries.map((s) => s.episode)).toEqual(["S01E01"]);
   });
-  it("tryb auto scala wynik modelu z wpisami użytkownika", async () => {
-    const d = await draftGlossary({
-      episodes: eps,
-      user: {},
-      mode: "auto",
-      manualText: "Raven = Kruk",
-      extract: async () => ({
-        glossary: { series_summary: "s", characters: [], terms: [{ source: "Raven", target: "Wrona", note: "" }, { source: "Keep", target: "Twierdza", note: "" }], episode_summaries: [{ episode: "S01E01", summary: "x" }] },
-        usage: {},
-        model: "m",
-      }),
-    });
-    expect(d.calls).toBe(1);
-    expect(d.glossary.terms.map((t) => t.target)).toEqual(["Kruk", "Twierdza"]);
+  it("pusty glosariusz jest poprawny", () => {
+    const d = buildUserGlossary(eps, "");
+    expect(d.glossary.terms).toEqual([]);
+    expect(d.ignored).toEqual([]);
   });
   it("opcja nazw własnych dopisuje regułę do uwag", () => {
     expect(userContextWithOptions({ notes: "a" }, true).notes).toContain("proper names");

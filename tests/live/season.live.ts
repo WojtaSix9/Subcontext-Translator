@@ -3,7 +3,8 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { createProvider } from "../../lib/llm";
 import { assembleEntries, reportEpisode } from "../../lib/pipeline/assemble";
-import { buildGlossary, episodeText, freezeGlossary } from "../../lib/pipeline/glossary";
+import { buildUserGlossary } from "../../lib/app/session";
+import { freezeGlossary } from "../../lib/pipeline/glossary";
 import { translateSeason } from "../../lib/pipeline/season";
 import { orderEpisodes } from "../../lib/episodes";
 import { decodeSrtBytes, parseSrt, serializeSrt } from "../../lib/srt";
@@ -25,19 +26,8 @@ describe.skipIf(!dir)("sezon end-to-end: przebieg 0 + zamrożony glosariusz + r�
     const provider = createProvider(process.env.GEMINI_API_KEY ?? "");
     const user = { title: "Pennyworth", tone: "brytyjski czarny humor, sci-fi noir, lata 60.", defaultAddressForm: "ty" };
 
-    // Przebieg 0
-    const t0 = Date.now();
-    const g = await buildGlossary((i) => provider.extractGlossary(i), {
-      targetLanguage: "Polish",
-      context: user,
-      episodes: eps.map((e) => ({ episode: e.id, text: episodeText(e.entries) })),
-    });
-    const tGlossary = (Date.now() - t0) / 1000;
-    if (outDir) {
-      mkdirSync(outDir, { recursive: true });
-      writeFileSync(path.join(outDir, "glossary.json"), JSON.stringify(g.glossary, null, 2));
-    }
-    expect(g.glossary.episode_summaries.length).toBe(eps.length);
+    // Glosariusz: tylko własne pozycje użytkownika (bez wywołania modelu)
+    const g = { glossary: buildUserGlossary(eps.map((e) => ({ ...e, fileName: e.id, encoding: "utf-8" as never, warnings: [], detectedBy: "sxxexx" as never })), "").glossary };
     const glossary = freezeGlossary(g.glossary);
 
     // Przebieg 1
@@ -86,7 +76,6 @@ describe.skipIf(!dir)("sezon end-to-end: przebieg 0 + zamrożony glosariusz + r�
     console.log(
       JSON.stringify({
         episodes: eps.length, entries: total, maxBatchEntries, maxBatchChars, concurrency,
-        glossary: { mode: g.mode, calls: g.calls, secs: tGlossary, terms: g.glossary.terms.length, characters: g.glossary.characters.length, tokens: g.usage },
         translate: { secs: tTranslate, calls, validationRetries: retries, splits, backoffWaits: waits, untranslated, failed, tokens: { inTok, outTok, thTok } },
         warnings: warn, notices: [...notices],
       }),

@@ -60,30 +60,3 @@ export function translateUserPrompt(req: TranslateRequest): string {
 function oneLine(s: string): string {
   return s.replace(/\n/g, " / ");
 }
-
-export function glossarySystemPrompt(targetLanguage: string): string {
-  return `You prepare a translation glossary and episode summaries for English TV subtitles that will be translated into ${targetLanguage}.
-You receive the dialogue of one or more episodes, each introduced by a line "### EPISODE: <label>".
-
-Return JSON with:
-- series_summary: 2-4 sentences about the series and its tone, in ${targetLanguage}.
-- characters: every recurring or important character: name (as in the subtitles), notes (gender, role, nicknames, speech style), address_forms (who addresses whom with informal "ty" or formal "Pan"/"Pani", e.g. "Alfie -> Martha: ty; Martha -> Aziz: Pan"). Notes and address_forms in ${targetLanguage}.
-- terms: proper names, places, organizations, technical or in-universe terms, recurring phrases and catchphrases that must be translated consistently. source = exact English form; target = the ${targetLanguage} form in base form (nominative), keeping names untranslated unless a well-established translation exists; note = short hint (may be empty). Skip ordinary words. At most 80 terms, most important first.
-- episode_summaries: one item per episode, episode = the label exactly as given, summary = 2-4 sentences in ${targetLanguage} (used as "previously on" context).
-
-Base everything only on the provided dialogue. Output only JSON matching the schema.`;
-}
-
-export function glossaryUserPrompt(input: {
-  context: { title?: string; tone?: string; defaultAddressForm?: string; notes?: string };
-  episodes: { episode: string; text: string }[];
-}): string {
-  const c = input.context;
-  const head: string[] = [];
-  if (c.title) head.push(`SERIES: ${c.title}`);
-  if (c.tone) head.push(`TONE: ${c.tone}`);
-  if (c.defaultAddressForm) head.push(`DEFAULT ADDRESS FORM: ${c.defaultAddressForm}`);
-  if (c.notes) head.push(`USER NOTES: ${c.notes}`);
-  const body = input.episodes.map((e) => `### EPISODE: ${e.episode}\n${e.text}`).join("\n\n");
-  return [...head, body].join("\n\n");
-}

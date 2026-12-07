@@ -33,14 +33,9 @@ describe("makeBudgetBatches", () => {
 describe("estimateCalls", () => {
   it("odcinek ~780 wpisów po ~33 znaki: kilka zapytań zamiast ~20", () => {
     const ep = mk(780, 33);
-    const e = estimateCalls([ep, ep, ep], { glossary: "none" });
+    const e = estimateCalls([ep, ep, ep]);
     expect(e.perEpisode.every((n) => n >= 2 && n <= 5)).toBe(true);
-    expect(e.total).toBe(e.translate);
-    expect(estimateCalls([ep], { glossary: "auto" }).glossary).toBe(1);
-  });
-  it("glosariusz automatyczny ponad budżetem liczony per odcinek", () => {
-    const ep = mk(100, 33);
-    expect(estimateCalls([ep, ep, ep], { glossary: "auto", maxGlossaryChars: 4000 }).glossary).toBe(3);
+    expect(e.total).toBe(e.perEpisode.reduce((a, b) => a + b, 0));
   });
 });
 

@@ -56,15 +56,3 @@ export const TranslateRequestSchema = z.object({
 });
 export type TranslateRequest = z.infer<typeof TranslateRequestSchema>;
 
-export const MAX_EPISODES = 24;
-export const MAX_EPISODE_CHARS = 400_000;
-
-export const GlossaryRequestSchema = z.object({
-  targetLanguage: z.string().min(2).max(40).default("Polish"),
-  context: SeriesContextSchema.pick({ title: true, tone: true, defaultAddressForm: true, notes: true }).default({}),
-  episodes: z
-    .array(z.object({ episode: z.string().min(1).max(200), text: z.string().min(1).max(MAX_EPISODE_CHARS) }))
-    .min(1)
-    .max(MAX_EPISODES),
-});
-export type GlossaryRequest = z.infer<typeof GlossaryRequestSchema>;

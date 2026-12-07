@@ -1,24 +1,16 @@
-import type { Usage } from "../llm/provider";
 import type { Glossary } from "../llm/schemas";
 import { assembleEntries, reportEpisode } from "../pipeline/assemble";
-import { createHttpExtract } from "../pipeline/client";
 import type { EpisodeResult } from "../pipeline/episode";
-import { buildGlossary, episodeText, type ExtractFn } from "../pipeline/glossary";
 import type { UserContext } from "../pipeline/season";
 import { mergeUserGlossary, parseUserGlossary } from "../pipeline/userGlossary";
 import { serializeSrt } from "../srt";
 import type { EntryWarning } from "../validate/warnings";
 import type { LoadedEpisode } from "./files";
 
-export type GlossaryMode = "auto" | "manual";
-
 export interface GlossaryDraft {
   glossary: Glossary;
-  /** Linie z ręcznego glosariusza, których nie udało się odczytać. */
+  /** Linie z glosariusza użytkownika, których nie udało się odczytać. */
   ignored: string[];
-  calls: number;
-  usage: Usage;
-  notices: string[];
 }
 
 /** Notatka dla modelu zależna od opcji "zostaw nazwy własne". */
@@ -29,40 +21,17 @@ export function userContextWithOptions(user: UserContext, keepProperNames: boole
 }
 
 /**
- * Krok 2: szkic glosariusza. "auto" = przebieg 0 (1+ zapytań); "manual" = tylko tekst
- * wpisany przez użytkownika, bez wywołania modelu. Wpisy użytkownika mają pierwszeństwo.
+ * Glosariusz z samych własnych pozycji użytkownika (bez wywołania modelu).
+ * Każdy odcinek dostaje wiersz streszczenia, żeby kontekst serii miał stałą strukturę.
  */
-export async function draftGlossary(args: {
-  episodes: LoadedEpisode[];
-  user: UserContext;
-  mode: GlossaryMode;
-  manualText: string;
-  extract?: ExtractFn;
-  apiKey?: string;
-  targetLanguage?: string;
-}): Promise<GlossaryDraft> {
-  const parsed = parseUserGlossary(args.manualText);
-  let auto: Glossary | null = null;
-  let calls = 0;
-  let usage: Usage = {};
-  let notices: string[] = [];
-  if (args.mode === "auto") {
-    const extract = args.extract ?? createHttpExtract({ apiKey: args.apiKey });
-    const r = await buildGlossary(extract, {
-      targetLanguage: args.targetLanguage ?? "Polish",
-      context: args.user,
-      episodes: args.episodes.map((e) => ({ episode: e.id, text: episodeText(e.entries) })),
-    });
-    auto = r.glossary;
-    ({ calls, usage, notices } = r);
-  }
-  const glossary = mergeUserGlossary(auto, parsed);
-  // Każdy odcinek ma wiersz streszczenia do ręcznej edycji.
+export function buildUserGlossary(episodes: LoadedEpisode[], manualText: string): GlossaryDraft {
+  const parsed = parseUserGlossary(manualText);
+  const glossary = mergeUserGlossary(null, parsed);
   const known = new Set(glossary.episode_summaries.map((s) => s.episode.trim().toLowerCase()));
-  for (const e of args.episodes) {
+  for (const e of episodes) {
     if (!known.has(e.id.trim().toLowerCase())) glossary.episode_summaries.push({ episode: e.id, summary: "" });
   }
-  return { glossary, ignored: parsed.ignored, calls, usage, notices };
+  return { glossary, ignored: parsed.ignored };
 }
 
 export interface EpisodeSummary {

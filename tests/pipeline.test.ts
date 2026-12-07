@@ -3,9 +3,9 @@ import { ProviderError } from "../lib/llm/errors";
 import type { Glossary } from "../lib/llm/schemas";
 import type { SrtEntry } from "../lib/srt";
 import { assembleEntries, reportEpisode } from "../lib/pipeline/assemble";
-import { createHttpExtract, createHttpTranslate } from "../lib/pipeline/client";
+import { createHttpTranslate } from "../lib/pipeline/client";
 import { translateEpisode } from "../lib/pipeline/episode";
-import { buildGlossary, episodeText, freezeGlossary, mergeGlossaries } from "../lib/pipeline/glossary";
+import { freezeGlossary } from "../lib/pipeline/glossary";
 import { runPool } from "../lib/pipeline/pool";
 import type { TranslateFn } from "../lib/pipeline/repair";
 import { contextFor, translateSeason } from "../lib/pipeline/season";
@@ -192,90 +192,6 @@ describe("translateSeason", () => {
   });
 });
 
-describe("glosariusz", () => {
-  const g = (over: Partial<Glossary>): Glossary => ({ ...emptyGlossary, ...over });
-  it("scalanie: terminy po source (pierwszy wygrywa), postacie po name, streszczenia bez duplikatów", () => {
-    const merged = mergeGlossaries([
-      g({
-        series_summary: "A",
-        characters: [{ name: "Alfie", notes: "mężczyzna", address_forms: "ty do Martha" }],
-        terms: [{ source: "Raven", target: "Kruk", note: "" }],
-        episode_summaries: [{ episode: "E1", summary: "s1" }],
-      }),
-      g({
-        series_summary: "B",
-        characters: [{ name: "alfie", notes: "najemnik", address_forms: "ty do Martha" }],
-        terms: [{ source: "raven", target: "Ptak", note: "" }, { source: "Wayne", target: "Wayne", note: "" }],
-        episode_summaries: [{ episode: "E1", summary: "inne" }, { episode: "E2", summary: "s2" }],
-      }),
-    ]);
-    expect(merged.series_summary).toBe("A");
-    expect(merged.characters).toEqual([{ name: "Alfie", notes: "mężczyzna; najemnik", address_forms: "ty do Martha" }]);
-    expect(merged.terms.map((t) => [t.source, t.target])).toEqual([["Raven", "Kruk"], ["Wayne", "Wayne"]]);
-    expect(merged.episode_summaries).toEqual([{ episode: "E1", summary: "s1" }, { episode: "E2", summary: "s2" }]);
-  });
-
-  const extractOf = (log: string[][]) => async (input: { episodes: { episode: string }[] }) => {
-    log.push(input.episodes.map((e) => e.episode));
-    return {
-      glossary: g({ episode_summaries: input.episodes.map((e) => ({ episode: e.episode, summary: `sum ${e.episode}` })) }),
-      usage: { inputTokens: 10 },
-      model: "m",
-    };
-  };
-
-  it("mieści się w budżecie: jedno wywołanie z całym sezonem", async () => {
-    const log: string[][] = [];
-    const r = await buildGlossary(extractOf(log) as never, {
-      targetLanguage: "Polish", context: {},
-      episodes: [{ episode: "E1", text: "aaa" }, { episode: "E2", text: "bbb" }],
-    }, { maxCharsPerCall: 100, backoff: noWait.backoff });
-    expect(r.mode).toBe("single");
-    expect(log).toEqual([["E1", "E2"]]);
-  });
-
-  it("przekracza budżet: ekstrakcja per odcinek + scalenie", async () => {
-    const log: string[][] = [];
-    const r = await buildGlossary(extractOf(log) as never, {
-      targetLanguage: "Polish", context: {},
-      episodes: [{ episode: "E1", text: "a".repeat(60) }, { episode: "E2", text: "b".repeat(60) }],
-    }, { maxCharsPerCall: 100, backoff: noWait.backoff });
-    expect(r.mode).toBe("per-episode");
-    expect(log.sort()).toEqual([["E1"], ["E2"]]);
-    expect(r.glossary.episode_summaries.map((s) => s.episode)).toEqual(["E1", "E2"]);
-    expect(r.usage.inputTokens).toBe(20);
-  });
-
-  it("zbyt długi odcinek jest dzielony po liniach", async () => {
-    const log: string[][] = [];
-    const text = Array.from({ length: 10 }, () => "x".repeat(30)).join("\n");
-    const r = await buildGlossary(extractOf(log) as never, {
-      targetLanguage: "Polish", context: {}, episodes: [{ episode: "E1", text }],
-    }, { maxCharsPerCall: 100, backoff: noWait.backoff });
-    expect(r.calls).toBeGreaterThan(1);
-    expect(r.glossary.episode_summaries).toHaveLength(1);
-  });
-
-  it("ponawia przejściowe błędy ekstrakcji", async () => {
-    let n = 0;
-    const extract = async () => {
-      if (n++ === 0) throw new ProviderError("rate-limit", "429", 10);
-      return { glossary: emptyGlossary, usage: {}, model: "m" };
-    };
-    const r = await buildGlossary(extract as never, { targetLanguage: "Polish", context: {}, episodes: [{ episode: "E1", text: "a" }] }, { backoff: noWait.backoff });
-    expect(r.calls).toBe(2);
-  });
-
-  it("episodeText: bez tagów, numerów i pustych wpisów", () => {
-    const e: SrtEntry[] = [
-      { index: 1, start: "a", end: "b", lines: ["<i>Hello</i>", "there"] },
-      { index: 2, start: "a", end: "b", lines: [] },
-      { index: 3, start: "a", end: "b", lines: ["{\\an8}Bye"] },
-    ];
-    expect(episodeText(e)).toBe("Hello there\nBye");
-  });
-});
-
 describe("assemble / raport", () => {
   it("składa z oryginalnych numerów i timecodów; 'pending' zostaje oryginałem", async () => {
     const src = mk(3);
@@ -317,7 +233,7 @@ describe("adapter HTTP", () => {
     const f1 = async () => json({ error: "x", kind: "overloaded" }, { status: 502 });
     await expect(createHttpTranslate({ fetchImpl: f1 as never })(req)).rejects.toMatchObject({ kind: "overloaded" });
     const f2 = async () => { throw new TypeError("network"); };
-    await expect(createHttpExtract({ fetchImpl: f2 as never })({ targetLanguage: "Polish", context: {}, episodes: [] })).rejects.toMatchObject({ kind: "timeout" });
+    await expect(createHttpTranslate({ fetchImpl: f2 as never })(req)).rejects.toMatchObject({ kind: "timeout" });
   });
 
   it("przerwanie (abort) nie jest maskowane", async () => {

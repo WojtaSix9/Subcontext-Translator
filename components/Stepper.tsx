@@ -1,11 +1,10 @@
 "use client";
-import { BookOpenText, Check, DownloadSimple, Translate, UploadSimple } from "@phosphor-icons/react";
+import { Check, DownloadSimple, Translate, UploadSimple } from "@phosphor-icons/react";
 
-export type Step = "upload" | "glossary" | "progress" | "result";
+export type Step = "upload" | "progress" | "result";
 
 const STEPS = [
   { id: "upload", label: "Pliki i kontekst", icon: UploadSimple },
-  { id: "glossary", label: "Glosariusz", icon: BookOpenText },
   { id: "progress", label: "Tłumaczenie", icon: Translate },
   { id: "result", label: "Wynik", icon: DownloadSimple },
 ] as const;

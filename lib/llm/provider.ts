@@ -1,4 +1,4 @@
-import type { Glossary, SeriesContext, TranslateRequest } from "./schemas";
+import type { TranslateRequest } from "./schemas";
 
 export interface Usage {
   inputTokens?: number;
@@ -15,21 +15,7 @@ export interface TranslateBatchResult {
   notice?: string;
 }
 
-export interface ExtractGlossaryInput {
-  targetLanguage: string;
-  context: SeriesContext;
-  episodes: { episode: string; text: string }[];
-}
-
-export interface ExtractGlossaryResult {
-  glossary: Glossary;
-  usage: Usage;
-  model: string;
-  notice?: string;
-}
-
 /** Jedyny punkt styku reszty aplikacji z modelem. Wymiana dostawcy = nowa implementacja. */
 export interface TranslateProvider {
   translateBatch(input: TranslateRequest): Promise<TranslateBatchResult>;
-  extractGlossary(input: ExtractGlossaryInput): Promise<ExtractGlossaryResult>;
 }

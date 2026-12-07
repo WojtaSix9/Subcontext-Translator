@@ -3,16 +3,16 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Header } from "@/components/Header";
 import { Hero } from "@/components/Hero";
 import { Stepper, type Step } from "@/components/Stepper";
-import { GlossaryStep } from "@/components/GlossaryStep";
 import { ProgressStep, type Live } from "@/components/ProgressStep";
 import { ResultStep } from "@/components/ResultStep";
 import { ResumeBanner } from "@/components/ResumeBanner";
 import { UploadStep, type ContextForm } from "@/components/UploadStep";
 import { loadEpisodes, moveItem, sortEpisodes, type LoadedEpisode } from "@/lib/app/files";
-import { draftGlossary, incompleteEpisodeIds, userContextWithOptions, type GlossaryDraft, type GlossaryMode } from "@/lib/app/session";
+import { buildUserGlossary, incompleteEpisodeIds, userContextWithOptions } from "@/lib/app/session";
 import { clearSession, fromSaved, loadSession, saveSession, summarizeSaved, toSaved } from "@/lib/app/persist";
 import type { Glossary } from "@/lib/llm/schemas";
 import type { Usage } from "@/lib/llm/provider";
+import { parseUserGlossary } from "@/lib/pipeline/userGlossary";
 import { createHttpTranslate } from "@/lib/pipeline/client";
 import type { EpisodeResult } from "@/lib/pipeline/episode";
 import { estimateCalls } from "@/lib/pipeline/estimate";
@@ -24,14 +24,11 @@ export default function Home() {
   const [episodes, setEpisodes] = useState<LoadedEpisode[]>([]);
   const [context, setContext] = useState<ContextForm>({ title: "", tone: "", addressForm: "", notes: "", keepProperNames: true });
   const [apiKey, setApiKey] = useState("");
-  const [mode, setMode] = useState<GlossaryMode>("auto");
   const [manualText, setManualText] = useState("");
   const [concurrency, setConcurrency] = useState(3);
   const [autoWrap, setAutoWrap] = useState(false);
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const [draft, setDraft] = useState<GlossaryDraft | null>(null);
   const [glossary, setGlossary] = useState<Glossary | null>(null);
   const [results, setResults] = useState<Map<string, EpisodeResult>>(new Map());
   const [live, setLive] = useState<Record<string, Live>>({});
@@ -41,9 +38,9 @@ export default function Home() {
   const resultsRef = useRef(results);
   const [saved, setSaved] = useState<ReturnType<typeof fromSaved>>(null);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const latest = useRef({ episodes, context, mode, manualText, concurrency, autoWrap, glossary: null as Glossary | null, draft: null as GlossaryDraft | null });
+  const latest = useRef({ episodes, context, manualText, concurrency, autoWrap, glossary: null as Glossary | null });
 
-  latest.current = { episodes, context, mode, manualText, concurrency, autoWrap, glossary, draft };
+  latest.current = { episodes, context, manualText, concurrency, autoWrap, glossary };
 
   /** Zapis postępu w przeglądarce (IndexedDB), z opóźnieniem, żeby nie zapisywać po każdym znaku. */
   function scheduleSave() {
@@ -62,21 +59,19 @@ export default function Home() {
   useEffect(() => {
     scheduleSave();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [episodes, context, mode, manualText, concurrency, autoWrap, glossary, draft, results]);
+  }, [episodes, context, manualText, concurrency, autoWrap, glossary, results]);
 
   function resume() {
     if (!saved) return;
     setEpisodes(saved.episodes);
     setContext(saved.context);
-    setMode(saved.mode);
     setManualText(saved.manualText);
     setConcurrency(saved.concurrency);
     setAutoWrap(saved.autoWrap);
     setGlossary(saved.glossary);
-    setDraft(saved.draft);
     resultsRef.current = saved.results;
     setResults(saved.results);
-    setStep(saved.results.size > 0 && saved.glossary ? "progress" : saved.glossary ? "glossary" : "upload");
+    setStep(saved.results.size > 0 && saved.glossary ? "progress" : "upload");
     setSaved(null);
   }
 
@@ -86,7 +81,8 @@ export default function Home() {
   }
 
   const usable = useMemo(() => episodes.filter((e) => !e.error), [episodes]);
-  const estimate = useMemo(() => estimateCalls(usable.map((e) => e.entries), { glossary: mode === "auto" ? "auto" : "none" }), [usable, mode]);
+  const estimate = useMemo(() => estimateCalls(usable.map((e) => e.entries)), [usable]);
+  const ignored = useMemo(() => parseUserGlossary(manualText).ignored, [manualText]);
 
   const user = (): UserContext =>
     userContextWithOptions(
@@ -107,38 +103,14 @@ export default function Home() {
     else setError(null);
   }
 
-  async function toGlossary() {
-    setBusy(true);
+  /** Glosariusz to tylko własne pozycje użytkownika (bez wywołania modelu), więc tłumaczenie rusza od razu. */
+  async function start() {
     setError(null);
-    try {
-      const d = await draftGlossary({ episodes: usable, user: user(), mode, manualText, apiKey });
-      setDraft(d);
-      setGlossary(d.glossary);
-      setStep("glossary");
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Nie udało się przygotować glosariusza.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  /** Szybka ścieżka: tylko plik i klucz. Glosariusz powstaje bez przeglądu, tłumaczenie rusza od razu. */
-  async function startNow() {
-    setBusy(true);
-    setError(null);
-    try {
-      const d = await draftGlossary({ episodes: usable, user: user(), mode, manualText, apiKey });
-      setDraft(d);
-      setGlossary(d.glossary);
-      resultsRef.current = new Map();
-      setResults(new Map());
-      setBusy(false);
-      await run(undefined, d.glossary);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Nie udało się rozpocząć tłumaczenia.");
-    } finally {
-      setBusy(false);
-    }
+    const g = buildUserGlossary(usable, manualText).glossary;
+    setGlossary(g);
+    resultsRef.current = new Map();
+    setResults(new Map());
+    await run(undefined, g);
   }
 
   async function run(only?: Set<string>, g: Glossary | null = glossary) {
@@ -179,18 +151,18 @@ export default function Home() {
   }
 
   const totals = useMemo(() => {
-    const u: Usage = { inputTokens: draft?.usage.inputTokens ?? 0, outputTokens: draft?.usage.outputTokens ?? 0 };
-    let calls = draft?.calls ?? 0;
+    const u: Usage = { inputTokens: 0, outputTokens: 0 };
+    let calls = 0;
     for (const r of results.values()) {
       calls += r.stats.calls;
       u.inputTokens = (u.inputTokens ?? 0) + (r.stats.usage.inputTokens ?? 0);
       u.outputTokens = (u.outputTokens ?? 0) + (r.stats.usage.outputTokens ?? 0);
     }
     return { usage: u, calls };
-  }, [draft, results]);
+  }, [results]);
 
   const reached = results.size > 0;
-  const canGo = (s: Step) => s === "upload" || (s === "glossary" && glossary !== null) || ((s === "progress" || s === "result") && reached) || (s === "progress" && running);
+  const canGo = (s: Step) => s === "upload" || ((s === "progress" || s === "result") && reached) || (s === "progress" && running);
 
   return (
     <>
@@ -212,8 +184,6 @@ export default function Home() {
           onContext={setContext}
           apiKey={apiKey}
           onApiKey={setApiKey}
-          mode={mode}
-          onMode={setMode}
           manualText={manualText}
           onManualText={setManualText}
           autoWrap={autoWrap}
@@ -221,24 +191,9 @@ export default function Home() {
           concurrency={concurrency}
           onConcurrency={setConcurrency}
           estimate={estimate}
-          busy={busy}
+          ignored={ignored}
           error={error}
-          onNext={toGlossary}
-          onStartNow={startNow}
-        />
-      )}
-      {step === "glossary" && glossary && (
-        <GlossaryStep
-          glossary={glossary}
-          onChange={setGlossary}
-          ignored={draft?.ignored ?? []}
-          notices={draft?.notices ?? []}
-          onBack={() => setStep("upload")}
-          onApprove={() => {
-            resultsRef.current = new Map();
-            setResults(new Map());
-            void run();
-          }}
+          onStartNow={start}
         />
       )}
       {step === "progress" && (

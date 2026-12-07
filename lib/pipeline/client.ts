@@ -1,6 +1,5 @@
 import { ProviderError, type ProviderErrorKind } from "../llm/errors";
-import type { ExtractGlossaryResult, TranslateBatchResult } from "../llm/provider";
-import type { ExtractFn } from "./glossary";
+import type { TranslateBatchResult } from "../llm/provider";
 import type { TranslateFn } from "./repair";
 
 export interface HttpClientOptions {
@@ -49,13 +48,4 @@ async function post<T>(path: string, body: unknown, o: HttpClientOptions): Promi
 /** Adapter przeglądarkowy: ta sama sygnatura co `provider.translateBatch`, przez /api/translate. */
 export function createHttpTranslate(o: HttpClientOptions = {}): TranslateFn {
   return (req) => post<TranslateBatchResult>("/api/translate", req, o);
-}
-
-export function createHttpExtract(o: HttpClientOptions = {}): ExtractFn {
-  return (input) =>
-    post<ExtractGlossaryResult>(
-      "/api/glossary",
-      { targetLanguage: input.targetLanguage, context: input.context, episodes: input.episodes },
-      o,
-    );
 }

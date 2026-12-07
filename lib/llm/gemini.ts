@@ -1,20 +1,9 @@
 import { ApiError, GoogleGenAI } from "@google/genai";
 import { settingsFor, type LlmConfig, type ModelSettings } from "./config";
 import { ProviderError, parseRetryDelayMs, type ProviderErrorKind } from "./errors";
-import { glossarySystemPrompt, glossaryUserPrompt, translateSystemPrompt, translateUserPrompt } from "./prompts";
-import type {
-  ExtractGlossaryInput,
-  ExtractGlossaryResult,
-  TranslateBatchResult,
-  TranslateProvider,
-  Usage,
-} from "./provider";
-import {
-  GlossarySchema,
-  TranslateResponseSchema,
-  toResponseJsonSchema,
-  type TranslateRequest,
-} from "./schemas";
+import { translateSystemPrompt, translateUserPrompt } from "./prompts";
+import type { TranslateBatchResult, TranslateProvider, Usage } from "./provider";
+import { TranslateResponseSchema, toResponseJsonSchema, type TranslateRequest } from "./schemas";
 
 /**
  * Przy tych błędach próbujemy modelu zapasowego. Chwilowe 429 i 503 nie: pomaga ponawianie
@@ -24,8 +13,6 @@ import {
 const FALLBACK_KINDS = new Set<ProviderErrorKind>(["model-not-found", "timeout", "quota-exhausted"]);
 
 const QUOTA_WAIT_LIMIT_MS = 120_000;
-
-const GLOSSARY_OVERRIDES: Partial<ModelSettings> = { maxOutputTokens: 32768, requestTimeoutMs: 180_000 };
 
 /** Jedyny plik, który zna SDK Gemini. */
 export class GeminiProvider implements TranslateProvider {
@@ -48,21 +35,6 @@ export class GeminiProvider implements TranslateProvider {
       throw new ProviderError("bad-response", "Model zwrócił JSON niezgodny ze schematem.");
     }
     return { entries: parsed.entries, usage, model, notice };
-  }
-
-  async extractGlossary(input: ExtractGlossaryInput): Promise<ExtractGlossaryResult> {
-    const system = glossarySystemPrompt(input.targetLanguage);
-    const user = glossaryUserPrompt({ context: input.context, episodes: input.episodes });
-    const schema = toResponseJsonSchema(GlossarySchema);
-    // Glosariusz ma dłuższe wejście i wyjście niż paczka tłumaczeń.
-    const { text, usage, model, notice } = await this.generate(system, user, schema, GLOSSARY_OVERRIDES);
-    let glossary;
-    try {
-      glossary = GlossarySchema.parse(JSON.parse(text));
-    } catch {
-      throw new ProviderError("bad-response", "Model zwrócił glosariusz niezgodny ze schematem.");
-    }
-    return { glossary, usage, model, notice };
   }
 
   /** Wywołanie z automatycznym przejściem na model zapasowy przy "model not found". */

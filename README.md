@@ -1,14 +1,14 @@
 # subcontext
 
-Context-aware subtitle translator. Upload a whole season of SRT files, add series context, review a shared glossary, and get Polish subtitles with original timecodes intact. Built with Next.js and the Gemini API, deployed on Vercel.
+Context-aware subtitle translator. Upload a whole season of SRT files, add series context and your own term list, and get Polish subtitles with original timecodes intact. Built with Next.js and the Gemini API, deployed on Vercel.
 
 Live: https://subcontext.vercel.app
 
 ## How it works
 
 1. **Upload** one or more `.srt` files. Episode order is detected from file names and can be changed. Add series title, tone, address form (ty / Pan) and notes.
-2. **Glossary.** Either let the model extract terms, characters and episode summaries from the whole season (one extra request), or write your own (`Raven = Kruk | note`, `Alfie: description`) and skip that request. The result is an editable table; you approve it before translation starts.
-3. **Translate.** Episodes run in parallel with the approved glossary, batches inside an episode run in sequence with a rolling window of neighbouring lines. Each batch is validated (ids, order, empty lines, formatting tags) and repaired by retrying, splitting, and finally leaving the original line.
+2. **Own terms (optional).** Write terms and characters that must always be translated the same way (`Raven = Kruk | note`, `Alfie: description`). There is no automatic glossary pass: it cost an extra request over the whole season and was not worth it.
+3. **Translate.** Episodes run in parallel with your own terms, batches inside an episode run in sequence with a rolling window of neighbouring lines. Each batch is validated (ids, order, empty lines, formatting tags) and repaired by retrying, splitting, and finally leaving the original line.
 4. **Download** `<name>.pl.srt` files (UTF-8) or a ZIP, with a side-by-side preview and a list of warnings.
 
 Optional **automatic line breaking** (off by default): only entries with a line over 42 characters or more than two lines are re-wrapped (split into two balanced lines, preferably after punctuation; dialogue lines and `<i>` tags are handled safely). The preview shows what changed and what the model originally returned.
@@ -21,7 +21,7 @@ The key is entered in the page, kept only in the memory of the browser tab, and 
 
 ## Saved progress
 
-Progress (your subtitle files, settings, glossary and translated entries) is saved after every batch in this browser's IndexedDB, so you can close the tab and resume later: paste the key again and continue only what is unfinished. Nothing is sent to the server for this, and the API key is never saved. The "Delete saved progress" button on the resume banner clears it.
+Progress (your subtitle files, settings, own terms and translated entries) is saved after every batch in this browser's IndexedDB, so you can close the tab and resume later: paste the key again and continue only what is unfinished. Nothing is sent to the server for this, and the API key is never saved. The "Delete saved progress" button on the resume banner clears it.
 
 ## Run locally
 
@@ -48,11 +48,11 @@ Set `GEMINI_MODEL` (and optionally `GEMINI_MODEL_FALLBACK`), then run `npm run e
 
 ## `npm run eval`
 
-Runs a ~100-entry fixture through the real model and reports structural regressions: entry count, ids and timecodes, preserved tags, line-length distribution, glossary term usage, time, requests and retries. Run it after every `GEMINI_MODEL` change. For this development tool only, put `GEMINI_API_KEY` in `.env.local`. The translation is written to `eval-output.srt` (git-ignored) for you to judge quality yourself.
+Runs a ~100-entry fixture through the real model and reports structural regressions: entry count, ids and timecodes, preserved tags, line-length distribution, own-term usage, time, requests and retries. Run it after every `GEMINI_MODEL` change. For this development tool only, put `GEMINI_API_KEY` in `.env.local`. The translation is written to `eval-output.srt` (git-ignored) for you to judge quality yourself.
 
 ## Limits and costs
 
-- A season of ~10 episodes needs roughly 40 requests with the default batch budget (about 4 per 770-entry episode), plus 1 for the automatic glossary. The UI shows an estimate before you start.
+- A season of ~10 episodes needs roughly 40 requests with the default batch budget (about 4 per 770-entry episode). The UI shows an estimate before you start.
 - **Free-tier Gemini keys have low daily request limits, differ per model, and Google may use free-tier content to improve its products.** For private or sensitive files use a paid key. When a daily limit is hit, the app stops with a clear message instead of retrying.
 - Hosting: Vercel Hobby functions run up to 300 s and accept 4.5 MB request bodies (per Vercel documentation); the API routes set `maxDuration` accordingly and each call carries only one small batch.
 
