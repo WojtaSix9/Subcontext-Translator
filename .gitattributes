@@ -1,0 +1,2 @@
+# Fixtures must keep their exact bytes (CRLF, encodings) for round-trip tests.
+*.srt -text
